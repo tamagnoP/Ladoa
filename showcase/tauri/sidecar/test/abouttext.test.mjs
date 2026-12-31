@@ -48,8 +48,8 @@ try {
 
 // Round 5, T3: the app's name in what the model is told (Q2), and only his repository named (Q3 (c))
 assert.ok(stable.includes('You live in Ladoa, a desktop app based on Roamies by Ken Kai, on this Mac, that puts little companions on your screen; this is Ladoa ${VERSION}.'), 'Q2');
-assert.ok(stable.includes('Downloads and source: github.com/tamagnoP/Roamies.'), 'Q3: his repository');
+assert.ok(stable.includes('Downloads and source: github.com/tamagnoP/Ladoa.'), 'Q3: his repository');
 assert.ok(!/KenKaiii|send to Ken|\/issues/.test(stable), 'Q3: no address of the original, no "send to Ken"');
-assert.ok(!/(?<!tamagnoP\/)Roamies(?! by Ken Kai)/.test(stable), 'the old name only in the credit and his repository\'s address');
+assert.ok(!/Roamies(?! by Ken Kai)/.test(stable), 'the old name only in the credit');
 
 console.log('abouttext: ok');

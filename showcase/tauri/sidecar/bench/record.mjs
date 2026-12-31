@@ -1,5 +1,5 @@
 // The recordings helper (the owner, 2026-12-03). Not in the app: nothing imports it and bundle.sh copies none of
-// bench/. Run in Terminal:  node ~/Documents/Roamies/showcase/tauri/sidecar/bench/record.mjs
+// bench/. Run in Terminal:  node ~/Documents/Ladoa-repo/showcase/tauri/sidecar/bench/record.mjs
 //
 // Reads the lines of jarvis-plan/recordings/sentences.tsv (a file name, a tab, the words) and shows one at a time.
 // Enter records from the default microphone until any key; the recording is saved under that file name in
