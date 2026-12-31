@@ -1,87 +1,57 @@
 # Privacy
 
-Effective date: 10 November 2026
+2026-12-31. Ladoa is one person's own build. It has no servers, no analytics and no telemetry, and it collects nothing.
 
-Roamies is an open-source desktop app made by an individual developer. This page says, in plain words, what
-data Roamies handles and where it goes.
+## What leaves the Mac
 
-## The short version
+| Where to | What | When |
+|---|---|---|
+| **Anthropic** | The conversation: your words, the app and window in front, what Ladoa remembers, an outline of your to-do list, and the to-dos, notes, files or pictures of the screen a request needs | While a Claude model answers |
+| **Venice.ai** | The same kind of conversation, and a read of its list of models | Only while `venice.use` is on and one of its models is chosen; only models Venice marks private |
+| **registry.npmjs.org** | A download of the claude program, once | At the first Claude sign-in, after your yes |
+| **files.pythonhosted.org, github.com** | Downloads of the Python packages, once | In the setup you run yourself, after your yes |
 
-- The developer runs no servers and collects nothing from you.
-- There is no analytics or telemetry.
-- Data leaves your computer only to services you choose to use, listed below.
+- Words on your masking list go to Anthropic and Venice as stand-ins. A request marked private goes to the local model only.
+- **Programs with connections of their own:** the claude program, pi (with its own provider), and your browser when you open a link. Ladoa can't see what they
+  send.
+- **Speech** is turned into text on the Mac by Apple's recogniser. Before macOS 26, on a Mac without on-device recognition, Apple's recogniser may use Apple's
+  servers. macOS itself may download its speech files.
+- **Building the app** downloads its packages and Node, as [INSTALL.md](INSTALL.md) lists.
 
-## What leaves your computer, and where it goes
+"What left the Mac today?" is answered from a record of every request: when, to whom and how much, never the words.
 
-**The AI provider you sign in to** (Anthropic via Claude Code, OpenAI/ChatGPT, or a provider you add with an API
-key) receives:
+## What stays on the Mac
 
-- your messages and the conversation so far
-- a "live state" block: the date and time, your time zone, the name or title of the app and window in front,
-  and the facts and commitments Roamies has saved in memory
-- screenshots or window text, when Roamies looks at your screen to answer
+- The local model, the voice, the notes, the memory and the settings.
+- Super Productivity is reached on this Mac only (`127.0.0.1:3876`). Its token is read from its own file for each request.
+- The microphone opens while you hold the talk keys, and for a short time after a question to hear the answer.
+- The screen is captured only when you ask about it. Apps on the never-look list are never captured.
 
-**Fish Audio** receives the text of each reply to speak it, only if spoken replies are on. It uses your own key.
+## What is kept, and where
 
-**GitHub** is used to check for and download updates.
+In `~/Ladoa`, which only your account can open:
 
-**Hugging Face** is used once, on Windows and Linux, to download the speech model.
+| Folder | What |
+|---|---|
+| `settings/` | Your settings. Ladoa never writes one |
+| `vault/`, `note-versions/` | Your notes, and the earlier version of each note Ladoa changed |
+| `memory/` | What Ladoa remembers, and your to-dos |
+| `conversations/` | Claude's conversations, the newest 60 |
+| `records/` | The activity log (7 days), the record of requests (90 days), error output |
+| `pi/` | What was handed to pi (30 days), and pi's workspace |
+| `sign-in/` | The Claude sign-in and the claude program |
+| `state/`, `reference/`, `reports/`, `python/` | The app's state, the defaults, the diagnostics files you save, the Python environment |
 
-**Wikipedia** is used to fetch photos for photo cards, and websites' `favicon.ico` is fetched for source cards.
+Outside it:
 
-**Websites** that you or the agent open or fetch (for example with its `fetch_url` tool) receive the usual
-request a browser would send.
+- the Venice key, in the macOS Keychain;
+- the window's storage, in `~/Library/WebKit` and `~/Library/Caches`, under `io.github.tamagnop.ladoa`;
+- the model files, in `~/.cache/huggingface/hub`;
+- undo snapshots inside the git projects you hand to pi.
 
-Each provider's own privacy policy applies to what is sent to it.
+Mission Control → Privacy → Places shows the whole list. **Save Diagnostics…** writes a file in `~/Ladoa/reports` only when you choose it. Keys, names and your
+home folder are taken out first, and nothing is uploaded.
 
-## Speech, microphone and screen
+## Deleting it
 
-- **macOS:** speech is turned into text on your Mac by Apple's on-device recognizer. On Macs where on-device
-  recognition isn't available, Apple's recognizer may use Apple's servers, under Apple's terms.
-- **Windows and Linux:** speech is turned into text on your computer (Parakeet).
-- The microphone is used only while you hold the talk keys (or, on Linux with Wayland, from your talk shortcut
-  until you press it again or pause).
-- The screen is captured only when Roamies answers something about your screen, or when you mark an area. On Linux
-  with Wayland it's taken through your desktop's screenshot portal; the copy the portal saves is deleted right away.
-
-## What's stored on your computer
-
-Everything lives in `~/.gg` (on Windows, `%USERPROFILE%\.gg`) and stays on your computer:
-
-| File or folder           | What's in it                                                                        |
-| ------------------------ | ----------------------------------------------------------------------------------- |
-| `sidekick.json`          | your settings                                                                       |
-| `sidekick/memory.json`   | facts Roamies learned and your commitments                                          |
-| `sidekick/sessions/`     | conversations (the newest 60 are kept)                                              |
-| `sidekick/logs/`         | activity logs: tool names, timings, errors and short snippets of tool results (such as a line of window or page text); text you type into apps or files is reduced to its length; kept 7 days |
-| `sidekick/usage.jsonl`   | token counts and timings only, never content                                       |
-| `auth.json`              | your AI sign-ins, shared with GG Coder                                              |
-
-**Save Diagnostics** (the panel's About page, or the tray icon's menu) writes one `roamies-diagnostics-….log` file to
-your Downloads folder, only when you ask. It holds the logs above, your system and screen details, your microphones and
-permission states, and your settings. Keys, tokens, email addresses, names, your home folder and user name are removed
-first. Nothing is uploaded: it stays on your computer unless you choose to send it (for example by attaching it to a
-GitHub issue).
-
-Your Fish Audio key is kept in the macOS Keychain, encrypted with DPAPI on Windows, or in your desktop's keyring
-(through the Secret Service) on Linux.
-
-You can see what Roamies remembers on the panel's **Memory** page, and remove it with **Forget** or
-**Forget Everything**.
-
-## Deleting everything
-
-Follow the [Uninstall](README.md#uninstall) steps in the README.
-
-## Children
-
-Roamies isn't made for children under 13 (or the minimum age in their country), and it doesn't ask about age.
-Parents should supervise any use by children.
-
-## Changes
-
-Changes to this notice are made in this file on GitHub, so its history shows what changed and when.
-
-## Questions
-
-Email [ken@kenkais.com](mailto:ken@kenkais.com) or [open an issue](https://github.com/KenKaiii/Roamies/issues).
+"Taking Ladoa off" in [INSTALL.md](INSTALL.md). Your notes, memory and settings are kept; you delete those yourself.
