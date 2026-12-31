@@ -74,7 +74,7 @@ assert.deepEqual([...named].filter((f) => !hit.has(f)), [], 'an entry with no ex
 const hash = (x) => createHash('sha256').update(typeof x === 'string' ? x : JSON.stringify(x)).digest('hex').slice(0, 16);
 const side = fs.readFileSync(new URL('../sidekick.mjs', import.meta.url), 'utf8');
 assert.ok(side.indexOf('const system = () => stablePrompt();') > side.indexOf('const TEXT_STYLE = `') && side.includes('const TEXT_STYLE = `'));
-const KEPT = { 'the local and Venice prompt': 'b5627dc7efb803d8', 'their tools': '81881c70e0439b8a', 'every tool\'s description, long and short': '7a072b757c18d81b', 'Claude\'s prompt, as written in sidekick.mjs': 'fc7f6b0846179c73' }; // as they were at 3916ae2
+const KEPT = { 'the local and Venice prompt': 'b5627dc7efb803d8', 'their tools': '81881c70e0439b8a', 'every tool\'s description, long and short': '7a072b757c18d81b', 'Claude\'s prompt, as written in sidekick.mjs': '2108edac883455ca' }; // as they were at 3916ae2; Claude's since 2026-12-31, its one change the repository's address (tamagnoP/Ladoa)
 const GIVEN = { 'the local and Venice prompt': hash(liteSystem('Office')), 'their tools': hash(LITE_TOOLS), 'every tool\'s description, long and short': hash(ROWS.map((r) => [r.name, r.full, r.short])), 'Claude\'s prompt, as written in sidekick.mjs': hash(side.slice(side.indexOf('const TEXT_STYLE = `'), side.indexOf('const system = () => stablePrompt();'))) };
 assert.deepEqual(GIVEN, KEPT);
 
