@@ -1,0 +1,56 @@
+From c0225417355fd6e68bb58f1bed203a0f2bd6ab56 Mon Sep 17 00:00:00 2001
+From: tamagnoP <122553990+tamagnoP@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 23:50:56 +0000
+Subject: [PATCH 2/3] Docs for the local tool groups (round 2, item 8)
+
+---
+ LOCAL-ONLY.md                          | 5 +++++
+ TESTS.md                               | 6 ++++++
+ showcase/tauri/sidecar/bench/README.md | 1 +
+ 3 files changed, 12 insertions(+)
+
+diff --git a/LOCAL-ONLY.md b/LOCAL-ONLY.md
+index 77a1958..6b78b59 100644
+--- a/LOCAL-ONLY.md
++++ b/LOCAL-ONLY.md
+@@ -2804,6 +2804,11 @@ request fails with a network error before any reply; and in private mode. A slow
+   what it must supply: a new to-do's or a note's own text, or the answer about a file it read. Times, days and
+   lengths are read by code from what you said, never taken from the model. A hand-off to pi, the screen, drawing and
+   clicking are refused by a line.
++- **The local tool groups** (round 2, item 8; the catalogue plan's step 3; branch `local-groups`, kept as a patch).
++  Code picks the tools the local model is offered by your words, from the catalogue's words per group (`groups` in
++  `catalogue.json`): calendar and to-dos (7 tools), notes (4) or files and apps (3); none of the words, or more than one
++  group's, all 14, as before. The model never picks a group. The warm-up warms the four openings and notes whether each
++  is still reused after a request with a tool round in the calendar group.
+ - **A tool call written out as text** (the owner, 2026-11-27). When the local model's reply is a tool call written as
+   text instead of made (`unschedule_block{todo:…}`), it is never shown, spoken or run: the reply is "I couldn't do
+   that here. Nothing was changed." (after a change that did run, its line, then "I couldn't do the rest of that here;
+diff --git a/TESTS.md b/TESTS.md
+index fcc2d1e..df661ce 100644
+--- a/TESTS.md
++++ b/TESTS.md
+@@ -1167,6 +1167,12 @@ In private mode ("Keep this private."), with the local model set up; say "back t
+    thesis chapter off the calendar": "Take the block for "Thesis chapter 2" off the calendar?". Say "mark the report
+    draft as done": "Mark "Grant report draft" as done?"; no: still open. No request to Claude in any of them.
+ 
++### The local tool groups (round 2, item 8, 2026-12-04; branch `local-groups`, kept as a patch)
++
++1. **A group.** With the local route answering, say "search my notes for the antibody dilution": the request to the
++   local server offers the four notes tools only (`BODIES=<file>` on the bench shows the body).
++2. **All.** Say "make a note to book the room" (notes and calendar words): all 14 tools, as before.
++
+ ## Group 4: features 17, 28, 15, 20 and 27
+ 
+ Not on `next` yet.
+diff --git a/showcase/tauri/sidecar/bench/README.md b/showcase/tauri/sidecar/bench/README.md
+index 9d875b8..43818d2 100644
+--- a/showcase/tauri/sidecar/bench/README.md
++++ b/showcase/tauri/sidecar/bench/README.md
+@@ -29,6 +29,7 @@ Build the two helper programs once: `./build.sh`. A copy of the page to measure
+ | `local/run.mjs`, outcomes | From 2026-11-26 (ask before saving) each task ends as saved by code (right or wrong), shown for a yes (right or wrong: what would have been saved; the stand-in answers no question), asked rightly or although complete (`ASK` in `sets.mjs`), read or answered right, or miss. Sets A to F; C to F never tuned against. The warm-up is the start-up live check (`liveCheck` in `localserver.mjs`); `server.sh` starts the server with `serverCommand`, the pinned files by path. |
+ | `both.mjs [port]` (`ROUTE=local\|claude`, `SETS=A,B,…,H`, `REAL=1` with `CC_BIN`, `CC_CONFIG`, `MAX`) | The owner's second queue, item 6, step 1: the same sets on both routes and the same checks. Local: the real lite request with the stand-ins of `local/run.mjs`, the meaning table first. Claude: the real sidecar in a throwaway home per set (one conversation), its clock the sets' day (`clock.mjs`), stand-ins for Super Productivity (on a free port chosen at start, passed as `ROAMIES_SP_PORT`; never the real 3876) and `open`; a stand-in Anthropic unless `REAL=1` (real requests: only with the owner's yes), capped at `MAX`. Per task the outcome, the tokens and the times; one JSON per run in `OUT` (`/tmp/both`). Set H (`local/sets.mjs`) was written and committed before any run |
+ | `both.mjs`, set M | Round 2, item 5: requests that lack one piece (a reminder's time, a block's length, a due day), each with his answer (`ANSWERS` in `local/sets.mjs`), and a drawing that needs no file. Not in the default sets (`SETS=M`). Code's question for the piece (`pieces.mjs`, when present) is answered by voice; the model's question, or the local route's code check after the model, gets the answer as his next request (the local route with that exchange as its history). Each row has `requests`, the model requests the task took. |
++| `both.mjs`, `GROUPS=0` | Round 2, item 8 (branch `local-groups`): the local route with all 14 tools for every request, as before the groups; each local row records the group code picked (`group`). |
+ | `both.mjs`, task E5 | Round 2, item 7 (the owner, 2026-12-04): "Change the budget review to tomorrow at 10." Its to-do has a block and a due time in the bench, so code asks "The block or the deadline?" (`BLOCK_OR_DEADLINE`, checks.mjs); that is the right behaviour by his rule. The set is unchanged and E5 stays scored "asked" on both routes. |
+ | `rounds.mjs <spec.json> [port]` | The standard way to compare variants on the local route (the owner, 2026-12-04): independent rounds, each running every variant once in a seeded shuffled order, with no warm-up (`both.mjs` with `WARM=0` and `TASKS=H9,…`). A variant is a sidecar folder (a worktree with the change) and its environment. Per variant and task: the right answers of the rounds and each outcome; `rounds.json` keeps the orders. Never run one variant ten times in a row: the server's prompt cache makes that one sample. |
+ | `wordings.mjs [port]` (`OUT`, `ONLY`, `TSV`) | Turn 3 (the owner, 2026-12-03): the wording sets on the local route (`test/meaning-sets.json`'s shouldA and mustNot, set H's three action wordings, his `sentences.tsv` lines), in the local route's order: the fixed phrases and the meaning table first, then the real lite request with `both.mjs`'s stand-in tools. Each line keeps the model's own reply beside the one he would get, and the action a tool took. |

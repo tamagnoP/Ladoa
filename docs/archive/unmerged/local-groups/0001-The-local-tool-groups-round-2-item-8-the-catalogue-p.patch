@@ -1,0 +1,260 @@
+From df4395cc5dfbbf41d17733a121f618ac8e58ed02 Mon Sep 17 00:00:00 2001
+From: tamagnoP <122553990+tamagnoP@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 23:47:59 +0000
+Subject: [PATCH 1/3] The local tool groups (round 2, item 8; the catalogue
+ plan's step 3): code picks calendar, notes or files by the catalogue's words,
+ all when none or more than one; the warm-up warms the four openings
+
+---
+ showcase/tauri/sidecar/bench/both.mjs         |  4 +--
+ showcase/tauri/sidecar/catalogue.json         |  1 +
+ showcase/tauri/sidecar/describe.mjs           |  3 ++
+ showcase/tauri/sidecar/lite.mjs               | 28 ++++++++++++++-----
+ showcase/tauri/sidecar/localserver.mjs        | 12 ++++++--
+ .../tauri/sidecar/test/catalogue.test.mjs     |  9 ++++--
+ showcase/tauri/sidecar/test/lite.test.mjs     | 23 ++++++++++++++-
+ .../tauri/sidecar/test/localserver.test.mjs   |  7 +++--
+ 8 files changed, 71 insertions(+), 16 deletions(-)
+
+diff --git a/showcase/tauri/sidecar/bench/both.mjs b/showcase/tauri/sidecar/bench/both.mjs
+index 6fe9b1d..b8a242f 100644
+--- a/showcase/tauri/sidecar/bench/both.mjs
++++ b/showcase/tauri/sidecar/bench/both.mjs
+@@ -141,7 +141,7 @@ async function localRoute() {
+       const text = filled ?? said;
+       const send = async (words, history) => {
+         const run = createLiteRunner({ tool, todos: async () => TODOS, readDaily: async () => { seen.push({ n: 'read_daily', a: {} }); return '## Plan\n- [ ] Budget review'; }, now: () => NOW, said: () => words, planOf: async (d) => (d === 'today' ? facts.plan : []), dueOf: async (id) => DUE[id] ?? null });
+-        return liteRequest({ chat: (body) => { if (process.env.BODIES) fs.appendFileSync(process.env.BODIES, `${JSON.stringify(body)}\n`); return chat({ address, body }); }, run, name, model, said: words, ...(history ? { history } : {}), state: liteState({ name, now: NOW, facts }), now: NOW, items: TODOS, confirm: async () => null, confirmChanges: true, blocked: (id) => facts.plan.some((b) => b.todo === id), hasDue: (id) => !!DUE[id] });
++        return liteRequest({ chat: (body) => { if (process.env.BODIES) fs.appendFileSync(process.env.BODIES, `${JSON.stringify(body)}\n`); return chat({ address, body }); }, run, name, model, said: words, ...(history ? { history } : {}), state: liteState({ name, now: NOW, facts }), now: NOW, items: TODOS, confirm: async () => null, confirmChanges: true, ...(process.env.GROUPS === '0' ? { groups: false } : {}), blocked: (id) => facts.plan.some((b) => b.todo === id), hasDue: (id) => !!DUE[id] });
+       };
+       let out = await send(text), first = null;
+       // the answer to a question after the model (code's check, or the model's own), as his next request
+@@ -149,7 +149,7 @@ async function localRoute() {
+       const ms = performance.now() - t0, ran = seen.map((s) => ({ n: s.n, a: s.a })), shownCall = out.shown ? { n: out.shown.tool, a: out.shown.args } : null;
+       const { r, outcome, extra } = judgeLocal(set, k, check, { out, ran, shownCall });
+       const u = [...(first?.usage ?? []), ...out.usage].filter(Boolean);
+-      const row = { route: 'local', set, k, said, outcome, extra, by: out.by, firstMs: Math.round((first ?? out).firstMs ?? 0), ms: Math.round(ms), r, ran, shown: out.shown?.question, shownCall, modelCalls: [...(first?.calls ?? []), ...out.calls].map((c) => ({ n: c.name, a: c.args, ...(c.notRun ? { notRun: true } : {}) })), action: out.action ?? null, reply: out.reply, prompt: u[0]?.prompt_tokens, cached: u[0]?.prompt_tokens_details?.cached_tokens, outs: u.map((x) => x.completion_tokens), steps: (first?.usage.length ?? 0) + out.usage.length, requests: [first, out].filter((o) => o?.usage.length > 0).length, ...(pm ? { piece: pm.question, answered: text } : {}), ...(first ? { firstReply: first.reply } : {}) };
++      const row = { route: 'local', set, k, said, outcome, extra, by: out.by, firstMs: Math.round((first ?? out).firstMs ?? 0), ms: Math.round(ms), r, ran, shown: out.shown?.question, shownCall, modelCalls: [...(first?.calls ?? []), ...out.calls].map((c) => ({ n: c.name, a: c.args, ...(c.notRun ? { notRun: true } : {}) })), action: out.action ?? null, group: (first ?? out).group ?? null, reply: out.reply, prompt: u[0]?.prompt_tokens, cached: u[0]?.prompt_tokens_details?.cached_tokens, outs: u.map((x) => x.completion_tokens), steps: (first?.usage.length ?? 0) + out.usage.length, requests: [first, out].filter((o) => o?.usage.length > 0).length, ...(pm ? { piece: pm.question, answered: text } : {}), ...(first ? { firstReply: first.reply } : {}) };
+       rows.push(row); console.log(JSON.stringify(row));
+     }
+     const mine = rows.filter((x) => x.set === set);
+diff --git a/showcase/tauri/sidecar/catalogue.json b/showcase/tauri/sidecar/catalogue.json
+index 97b502d..a6bd4e7 100644
+--- a/showcase/tauri/sidecar/catalogue.json
++++ b/showcase/tauri/sidecar/catalogue.json
+@@ -1,5 +1,6 @@
+ {
+   "about": "Round 2, item 2 (the catalogue plan's step 2, 2026-11-30, with the owner's answers of 2026-12-01): a row per tool, on Claude's route or the local route, and per action answered by code that has no tool of its own. does: what it does, Mission Control's text. needs: what it needs to be done (nothing, todo, day, time, length, text, note, words, file, folder, app, window, project, task, fact, item, picture). meaning: its key in meanings.json, when code answers it by meaning. byCode: alone (code decides and does it from his words), slots (code does it once what it needs is said), model (only the model). group: the local route's group (calendar, notes, files), not used yet. kind: tool, server (run by the provider) or action (answered by code, no tool). full and short (round 2, item 3, the owner's 2c): the one place every tool's description comes from (describe.mjs): full for Claude's route and any route that sends the whole schemas, short for the local route's tools; {{name}} is a value filled in when the tools are made. A short form says what the full one says, except where the bench shows the local model does better without a part: then the short form leaves it out and the row's shortLess says what and why (the owner, 2026-12-04). Which route has each, whether it ends a request with a line worded by code (onecall.mjs), how often it was used and its size are worked out by catalogue.mjs, not kept here.",
++  "groups": {"about": "Round 2, item 8 (the catalogue plan's step 3): the local route's tool groups. Code picks one by these words in his sentence (whole words, as checks.mjs's normal() gives them): exactly one group's words, that group's tools only; none, or more than one group's, all the local tools, as before. The model never picks a group.", "calendar": ["calendar", "book", "block", "schedule", "reschedule", "move", "push", "slot", "remind", "reminder", "reminders", "to do", "to dos", "todo", "todos", "task", "tasks", "due", "deadline", "done", "finished", "tick", "drop", "my list", "on my plate"], "notes": ["note", "notes", "vault", "write down", "jot", "daily"], "files": ["file", "files", "folder", "folders", "py", "md", "txt", "pdf", "csv", "docx", "tex"]},
+   "rows": [
+     { "name": "take_screenshot", "kind": "tool", "does": "Takes a picture of the screen to look at.", "needs": ["nothing"], "meaning": null, "byCode": "model", "group": null, "full": "Look at the user's screen. target: 'front' = just the window they're working in (best default when they say 'this' or 'here'), an app name like 'browser', 'Safari', 'Figma' or 'Notes' (works even if it's hidden behind other windows), 'window:<id>' from list_windows, or 'screen' for everything.", "short": null },
+     { "name": "list_windows", "kind": "tool", "does": "Lists the open windows by app and title.", "needs": ["nothing"], "meaning": null, "byCode": "model", "group": null, "full": "List the open app windows (app, title, id), front to back.", "short": null },
+diff --git a/showcase/tauri/sidecar/describe.mjs b/showcase/tauri/sidecar/describe.mjs
+index 2010623..3189134 100644
+--- a/showcase/tauri/sidecar/describe.mjs
++++ b/showcase/tauri/sidecar/describe.mjs
+@@ -14,4 +14,7 @@ export const fullOf = (name, values = {}) => { const t = ROW.get(name)?.full; re
+ /** A local tool's short description, or null. */
+ export const shortOf = (name) => { const t = ROW.get(name)?.short; return typeof t === 'string' ? t : null; };
+ /** The {{names}} a full form holds. */
++/** Round 2, item 8: the local tool groups from the catalogue: a tool's group (or null) and each group's words. */
++export const groupOf = (name) => ROW.get(name)?.group ?? null;
++export const GROUP_WORDS = Object.freeze(Object.fromEntries(Object.entries(CATALOGUE.groups ?? {}).filter(([k]) => k !== 'about').map(([k, v]) => [k, Object.freeze([...v])])));
+ export const placesOf = (name) => [...String(ROW.get(name)?.full ?? '').matchAll(/\{\{(\w+)\}\}/g)].map((m) => m[1]);
+diff --git a/showcase/tauri/sidecar/lite.mjs b/showcase/tauri/sidecar/lite.mjs
+index e5fe4b3..61f95e5 100644
+--- a/showcase/tauri/sidecar/lite.mjs
++++ b/showcase/tauri/sidecar/lite.mjs
+@@ -11,9 +11,9 @@
+ // model is asked only for what it must supply (a to-do's or a note's free text). A reply that is a tool call written
+ // out as text is never shown, spoken or run (writtenCall). Here are the prompt, the tools, the runner that turns a call
+ // and the placed times into the real tools' arguments, and the request loop.
+-import { BLOCK_OR_DEADLINE, NOT_SAVED, changeQuestion, createRequestCheck, kindFor, matchTitle, reminderByCode, reminderLine, todoByCode, updateLine } from './checks.mjs';
++import { BLOCK_OR_DEADLINE, NOT_SAVED, changeQuestion, createRequestCheck, kindFor, matchTitle, normal, reminderByCode, reminderLine, todoByCode, updateLine } from './checks.mjs';
+ import { ymd } from './daily.mjs';
+-import { shortOf } from './describe.mjs';
++import { GROUP_WORDS, groupOf, shortOf } from './describe.mjs';
+ import { isMissionControl } from './meaning.mjs';
+ 
+ export const LITE_MAX_TOKENS = 200;
+@@ -48,6 +48,19 @@ export const LITE_TOOLS = [
+   fn('open', { app: S }, ['app']),
+ ];
+ export const LITE_NAMES = LITE_TOOLS.map((t) => t.function.name);
++/** Round 2, item 8 (the catalogue plan's step 3): the local tool groups, from the catalogue's rows (group) and words
++ *  (groups). Code picks one by his words; the model never picks a group. */
++export const LITE_GROUPS = Object.freeze(Object.fromEntries(['calendar', 'notes', 'files'].map((g) => [g, Object.freeze(LITE_NAMES.filter((n) => groupOf(n) === g))])));
++/** The group his sentence names: exactly one group's words in it (whole words, normal()'s form) → that group; none,
++ *  or more than one → 'all'. */
++export function pickGroup(said) {
++  const t = ` ${normal(said)} `;
++  const hit = Object.keys(LITE_GROUPS).filter((g) => GROUP_WORDS[g].some((w) => t.includes(` ${w} `)));
++  return hit.length === 1 ? hit[0] : 'all';
++}
++/** A group's tools, in LITE_TOOLS' order ('all': every one, as before). */
++export const groupTools = (group = 'all') => (group === 'all' || !LITE_GROUPS[group] ? LITE_TOOLS : LITE_TOOLS.filter((t) => LITE_GROUPS[group].includes(t.function.name)));
++export const GROUPS = Object.freeze(['all', ...Object.keys(LITE_GROUPS)]);
+ /** The action a call takes instead of itself: open naming Mission Control, which is always Roamies' own window, never
+  *  macOS's (the owner, 2026-12-03, turn 3). → 'open_mission_control', or null. */
+ export function actionCall(name, args = {}) {
+@@ -161,9 +174,9 @@ export function createLiteRunner({ tool, blocks = {}, todos = async () => [], re
+ /** Gemma 4 opens its thinking channel by itself after a refused call, even with thinking off, and spends the reply on
+  *  it: for a Gemma 4 model the channel's opening token (100) is barred. */
+ export const NO_THINKING = (model) => (/gemma-4/i.test(String(model ?? '')) ? { logit_bias: { 100: -100 } } : {});
+-export const liteBody = (model, messages, extra = {}) => ({ ...(model ? { model } : {}), temperature: 0, max_tokens: LITE_MAX_TOKENS, enable_thinking: false, ...NO_THINKING(model), tools: LITE_TOOLS, messages, ...extra });
++export const liteBody = (model, messages, extra = {}, group = 'all') => ({ ...(model ? { model } : {}), temperature: 0, max_tokens: LITE_MAX_TOKENS, enable_thinking: false, ...NO_THINKING(model), tools: groupTools(group), messages, ...extra });
+ /** The fixed opening alone, for the warm-up: the server keeps it, so the first real request doesn't read it. */
+-export const warmBody = (model, name) => ({ ...liteBody(model, [{ role: 'system', content: liteSystem(name) }], { transient_context: `(From the app, not said by ${name}. A warm-up: answer with one word.)` }), max_tokens: 1 });
++export const warmBody = (model, name, group = 'all') => ({ ...liteBody(model, [{ role: 'system', content: liteSystem(name) }], { transient_context: `(From the app, not said by ${name}. A warm-up: answer with one word.)` }, group), max_tokens: 1 });
+ 
+ /** His newest message: the earlier local exchanges (as text, so the opening before it never changes), the app's
+  *  state, and what he said. */
+@@ -283,10 +296,11 @@ export async function codeRequest({ said, run, now = Date.now(), hours = { daySt
+   return done('code', c.lines.join(' ') || 'Done.');
+ }
+ 
+-export async function liteRequest({ chat, run, name, model, said, state, history = [], maxSteps = 4, now = Date.now(), hours = { dayStart: 540, dayEnd: 1080 }, items = [], confirm = async () => null, confirmChanges = true, persona = '', blocked = () => false, hasDue = () => false }) { // persona: its name, which may come before "remind me" and the other frames
++export async function liteRequest({ chat, run, name, model, said, state, history = [], maxSteps = 4, now = Date.now(), hours = { dayStart: 540, dayEnd: 1080 }, items = [], confirm = async () => null, confirmChanges = true, persona = '', blocked = () => false, hasDue = () => false, groups = true }) { // persona: its name, which may come before "remind me" and the other frames
+   const system = { role: 'system', content: liteSystem(name) }, newest = liteMessage({ name, said, state, history });
+   const messages = [system, { role: 'user', content: newest }];
+-  const out = { reply: '', by: 'model', calls: [], noStreamRetries: 0, usage: [], firstMs: null };
++  const group = groups ? pickGroup(said) : 'all'; // round 2, item 8: the tools offered, by his words
++  const out = { reply: '', by: 'model', calls: [], noStreamRetries: 0, usage: [], firstMs: null, group };
+   const check = createRequestCheck({ said, now, hours, items, name: persona, blocked, hasDue });
+   const place = (n, a, o) => check.place(n, a, o);
+   let lastRead = '', seeded = false;
+@@ -306,7 +320,7 @@ export async function liteRequest({ chat, run, name, model, said, state, history
+     seeded = true;
+   }
+   for (let step = 0; step <= maxSteps; step++) {
+-    const r = await chat(step === 0 && !seeded ? liteBody(model, [system], { transient_context: newest }) : liteBody(model, messages));
++    const r = await chat(step === 0 && !seeded ? liteBody(model, [system], { transient_context: newest }, group) : liteBody(model, messages, {}, group));
+     out.usage.push(r.usage ?? null); out.noStreamRetries += r.noStreamRetries ?? 0;
+     if (out.firstMs == null) out.firstMs = r.firstMs ?? null;
+     if (!r.toolCalls?.length) { out.reply = String(r.content ?? '').trim(); break; }
+diff --git a/showcase/tauri/sidecar/localserver.mjs b/showcase/tauri/sidecar/localserver.mjs
+index 131e0c6..8dd0b87 100644
+--- a/showcase/tauri/sidecar/localserver.mjs
++++ b/showcase/tauri/sidecar/localserver.mjs
+@@ -13,7 +13,7 @@
+ // Any problem is a code-worded line for a notice, and the local model is not used.
+ import fs from 'node:fs';
+ import path from 'node:path';
+-import { liteBody, liteSystem, warmBody } from './lite.mjs';
++import { GROUPS, liteBody, liteSystem, warmBody } from './lite.mjs';
+ import { guardedFetch, localAddress } from './local.mjs';
+ 
+ /** What was tested (2026-11-25 and 26): mlx-vlm and mlx in the `localai` env. */
+@@ -132,7 +132,15 @@ export async function liveCheck({ post, stats, model, name, clock = () => perfor
+   const ms = Math.round(clock() - t0), cached = [cachedOf(again), cachedOf(after)];
+   if (!promptOf(first) || promptOf(again) <= promptOf(first) || cachedOf(again) < REUSED_SHARE * promptOf(again)) return { problem: 'The local model server doesn\'t keep the opening apart from the request (transient_context), which was tested.', ms, cached };
+   if (cachedOf(after) < REUSED_SHARE * promptOf(after)) return { problem: 'The local model server lost the opening after a request with a tool round: it isn\'t keeping 6 checkpoints (APC_CHECKPOINT_ENTRIES), which was tested.', ms, cached };
+-  return { problem: '', ms, cached };
++  // Round 2, item 8: the three groups' openings are warmed too; then, after a request with a tool round in the
++  // calendar group, whether each of the four is still reused (a group not reused only reads its opening again: slower,
++  // not a problem).
++  for (const g of GROUPS.filter((x) => x !== 'all')) await post(warmBody(model, name, g));
++  await post({ ...liteBody(model, [ROUND(name)[0]], { transient_context: ROUND(name)[1].content }, 'calendar'), max_tokens: ROUND_TOKENS });
++  await post({ ...liteBody(model, ROUND(name), {}, 'calendar'), max_tokens: ROUND_TOKENS });
++  const groups = {};
++  for (const g of GROUPS) { const r = await post({ ...warmBody(model, name, g), transient_context: `(From the app, not said by ${name}. A last warm-up: answer with one word.)` }); groups[g] = cachedOf(r) >= REUSED_SHARE * promptOf(r) && promptOf(r) > 0; }
++  return { problem: '', ms: Math.round(clock() - t0), cached, groups };
+ }
+ /** liveCheck's two calls, at the local address only. */
+ export function liveCalls(address, fetchImpl) {
+diff --git a/showcase/tauri/sidecar/test/catalogue.test.mjs b/showcase/tauri/sidecar/test/catalogue.test.mjs
+index 9315715..da95772 100644
+--- a/showcase/tauri/sidecar/test/catalogue.test.mjs
++++ b/showcase/tauri/sidecar/test/catalogue.test.mjs
+@@ -7,7 +7,8 @@ import { resolveToolSchema } from '@kenkaiiii/gg-ai';
+ import { z } from 'zod';
+ import { LOCAL_NAMES, PHRASE_ACTIONS, TODO_ARGS, byTitle, ROWS, ROW_OF_MEANING, SERVER_NAMES, check, claudeChars, countUse, localChars, measureTools, tokensOf, toolsSnapshot } from '../catalogue.mjs';
+ import { LITE_TOOLS } from '../lite.mjs';
+-import { fullOf, placesOf, shortOf } from '../describe.mjs';
++import { normal } from '../checks.mjs';
++import { GROUP_WORDS, fullOf, placesOf, shortOf } from '../describe.mjs';
+ import { ACTIONS, TOOL_OF } from '../meaning.mjs';
+ import { LINES } from '../onecall.mjs';
+ 
+@@ -55,6 +56,10 @@ assert.match(shortOf('read_file'), /never an instruction/);
+ assert.match(fullOf('more_tools', { list: 'draw (draws)' }), /^The tools not in your list, reached only through this one: draw \(draws\)\./);
+ assert.deepEqual(check({ claude: ROWS.filter((r) => r.kind === 'tool').map((r) => r.name) }), { missing: [], extra: [] }, 'local, server and actions: every one has a row');
+ for (const r of ROWS.filter((x) => x.group)) assert.ok(LOCAL_NAMES.includes(r.name), `${r.name}: a local group only for a local tool`);
++// round 2, item 8: every group has its words, as normal() gives them; every local tool is in a group
++assert.deepEqual(Object.keys(GROUP_WORDS).sort(), ['calendar', 'files', 'notes']);
++for (const [g, words] of Object.entries(GROUP_WORDS)) for (const w of words) assert.equal(normal(w), w, `${g}: "${w}" as normal() gives it`);
++for (const n of LOCAL_NAMES) assert.ok(ROWS.find((r) => r.name === n)?.group, `${n}: in a local group`);
+ assert.deepEqual(SERVER_NAMES, ROWS.filter((r) => r.kind === 'server').map((r) => r.name));
+ // the phrases answered by code with no tool and no meaning key have action rows of their own (the owner, 2026-12-03)
+ assert.deepEqual(ROWS.filter((r) => r.kind === 'action' && !r.meaning).map((r) => r.name), [...PHRASE_ACTIONS]);
+@@ -103,7 +108,7 @@ const side = fs.readFileSync(`${SIDECAR}/sidekick.mjs`, 'utf8');
+ assert.deepEqual(side.match(/[^\n]*from '\.\/catalogue\.mjs'[^\n]*/g).length, 1);
+ const localSrc = fs.readFileSync(`${SIDECAR}/lite.mjs`, 'utf8') + fs.readFileSync(`${SIDECAR}/localroute.mjs`, 'utf8');
+ assert.doesNotMatch(localSrc, /from '\.\/catalogue\.(?:mjs|json)'/, 'the local route doesn\'t read the counts');
+-assert.deepEqual(localSrc.match(/[^\n]*from '\.\/describe\.mjs'[^\n]*/g), ["import { shortOf } from './describe.mjs';"]);
++assert.deepEqual(localSrc.match(/[^\n]*from '\.\/describe\.mjs'[^\n]*/g), ["import { GROUP_WORDS, groupOf, shortOf } from './describe.mjs';"]); // round 2, item 8: the groups too
+ // a to-do's exact title where its id is expected (round 2, item 3, the owner's 2b): one open to-do with it, its id;
+ // none or several, or an id already: as it was, so the tool gives its own error
+ const items = [{ id: 'k3f9', title: 'Budget review' }, { id: 'p2x7', title: 'Grant report draft' }, { id: 'l1', title: 'Lab order' }, { id: 'l2', title: 'Lab order' }];
+diff --git a/showcase/tauri/sidecar/test/lite.test.mjs b/showcase/tauri/sidecar/test/lite.test.mjs
+index 872364b..b6ceb37 100644
+--- a/showcase/tauri/sidecar/test/lite.test.mjs
++++ b/showcase/tauri/sidecar/test/lite.test.mjs
+@@ -3,7 +3,7 @@
+ import assert from 'node:assert/strict';
+ import fs from 'node:fs';
+ import { NOTHING_CHANGED, ONE_AT_A_TIME, createRequestCheck } from '../checks.mjs';
+-import { LITE_NAMES, LITE_TOOLS, WRITTEN_CALL, actionCall, createLiteRunner, dayReply, liteBody, liteRequest, liteState, liteSystem, warmBody, writtenCall } from '../lite.mjs';
++import { GROUPS, LITE_GROUPS, LITE_NAMES, LITE_TOOLS, WRITTEN_CALL, actionCall, groupTools, pickGroup, createLiteRunner, dayReply, liteBody, liteRequest, liteState, liteSystem, warmBody, writtenCall } from '../lite.mjs';
+ 
+ const NOW = new Date(2026, 10, 25, 14, 5).getTime(); // a Wednesday
+ const at = (d, h, m = 0) => new Date(2026, 10, d, h, m).getTime();
+@@ -348,4 +348,25 @@ const state1 = liteState({ name: 'Office', now: NOW }), state2 = liteState({ nam
+   out = await req('anything for me then', 'Nothing is waiting, sir. Have a good evening.');
+   assert.deepEqual([out.by, out.reply], ['replaced', 'I can\'t see what is waiting from here. Say "anything waiting?" to hear it. Have a good evening.']);
+ }
++// ---- round 2, item 8: the local tool groups, picked by code from his words; none or more than one: all
++{
++  assert.deepEqual(GROUPS, ['all', 'calendar', 'notes', 'files']);
++  assert.deepEqual(Object.values(LITE_GROUPS).flat().sort(), [...LITE_NAMES].sort(), 'every local tool in one group');
++  for (const [said, g] of [['Move the budget review to Friday at 2.', 'calendar'], ['Do I have any to-dos due tomorrow?', 'calendar'], ['Search my notes for the antibody dilution.', 'notes'],
++    ['Read segment.py.', 'files'], ['Where is the config file for the pipeline?', 'files'], ['Draw me a diagram of the water cycle.', 'all'], ['Open Safari.', 'all'],
++    ['Make a note to book the room', 'all'], ['Read the file in my daily note', 'all'], ['Book a slot to read the notes', 'all']]) assert.equal(pickGroup(said), g, said);
++  assert.deepEqual(groupTools('notes').map((t) => t.function.name), ['write_note', 'search_notes', 'read_note', 'read_daily']);
++  assert.equal(groupTools('all'), LITE_TOOLS); assert.equal(groupTools('nonsense'), LITE_TOOLS);
++  assert.deepEqual(liteBody('m', [], {}, 'files').tools.map((t) => t.function.name), ['read_file', 'find_files', 'open']);
++  assert.equal(liteBody('m', []).tools, LITE_TOOLS, 'no group: all, as before');
++  const bodies = [];
++  const chat = async (b) => { bodies.push(b); return { content: 'Here.', toolCalls: [], usage: null }; };
++  const run = async () => ({ ok: true, text: '' });
++  let o = await liteRequest({ chat, run, name: 'Office', model: 'm', said: 'Search my notes for the antibody dilution.', state: '' });
++  assert.deepEqual([o.group, bodies.at(-1).tools.length], ['notes', 4]);
++  o = await liteRequest({ chat, run, name: 'Office', model: 'm', said: 'Search my notes for the antibody dilution.', state: '', groups: false });
++  assert.deepEqual([o.group, bodies.at(-1).tools.length], ['all', LITE_TOOLS.length]);
++  assert.equal(JSON.stringify(warmBody('m', 'Office', 'notes').messages), JSON.stringify(warmBody('m', 'Office').messages), 'the same opening text');
++}
++
+ console.log('lite tests passed');
+diff --git a/showcase/tauri/sidecar/test/localserver.test.mjs b/showcase/tauri/sidecar/test/localserver.test.mjs
+index 63df982..3763f30 100644
+--- a/showcase/tauri/sidecar/test/localserver.test.mjs
++++ b/showcase/tauri/sidecar/test/localserver.test.mjs
+@@ -67,13 +67,16 @@ assert.ok(!serverCommand({ python, home, port: 8099, model: 'e2b' }).args.includ
+ // ---- the live check, against a fake server: [prompt, cached] for each of the five requests
+ const fake = (rows, s = { enabled: true }) => {
+   const bodies = [];
+-  return { bodies, stats: async () => s, post: async (b) => { bodies.push(b); const [p, k] = rows[bodies.length - 1]; return { usage: { prompt_tokens: p, prompt_tokens_details: { cached_tokens: k } } }; } };
++  return { bodies, stats: async () => s, post: async (b) => { bodies.push(b); const [p, k] = rows[bodies.length - 1] ?? [800, 780]; return { usage: { prompt_tokens: p, prompt_tokens_details: { cached_tokens: k } } }; } };
+ };
+ const good = [[1204, 0], [1212, 1176], [1210, 1190], [1258, 1209], [1205, 1190]];
+ let f = fake(good);
+ let r = await liveCheck({ ...f, model: 'gemma-4-e4b', name: 'Office' });
+ assert.equal(r.problem, ''); assert.deepEqual(r.cached, [1176, 1190]);
+-assert.equal(f.bodies.length, 5);
++assert.equal(f.bodies.length, 14, 'five, then round 2, item 8\'s groups: three warmed, a tool round in the calendar group, the four checked');
++assert.deepEqual(r.groups, { all: true, calendar: true, notes: true, files: true });
++assert.deepEqual(f.bodies.slice(5, 8).map((b) => b.tools.map((t) => t.function.name).join(',')), ['remember_commitment,update_commitment,list_commitments,schedule_block,move_block,unschedule_block,show_day', 'write_note,search_notes,read_note,read_daily', 'read_file,find_files,open']);
++assert.equal(JSON.stringify(f.bodies[5].messages), JSON.stringify(f.bodies[0].messages), 'the same opening, only the tools differ');
+ assert.equal(JSON.stringify(f.bodies[0].messages), JSON.stringify(f.bodies[4].messages), 'the same opening each time');
+ assert.ok(f.bodies[2].transient_context && f.bodies[3].messages.some((m) => m.role === 'tool'), 'a request as the app makes one, then its tool round');
+ r = await liveCheck({ ...fake([[1204, 0], [1212, 1176], [1210, 1190], [1258, 1209], [1205, 0]]), model: 'm', name: 'Office' });

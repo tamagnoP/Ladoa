@@ -1,5 +1,8 @@
 # Tests by hand
 
+> **Archived 2026-12-31.** The checks by hand of rounds 1 to 3. Not kept up to date. It calls the app Roamies where it was written before the name changed; commit hashes in it are the old
+> ones (`commit-map.txt`).
+
 The checks the owner runs by hand, one test session per group of features. Each feature on `next` has its entry
 here, written on its branch with the feature itself: the checks in order, and what should be seen. When the owner
 says a session has passed, `next` is merged into `local-only` (see "Git" in `CLAUDE.md`).

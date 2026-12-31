@@ -1,5 +1,8 @@
 # The daily jobs
 
+> **Archived 2026-12-31.** The daily jobs behind the bench's sets J to T. Not kept up to date. It calls the app Roamies where it was written before the name changed; commit hashes in it are the old
+> ones (`commit-map.txt`).
+
 Round 4, step E1, written 2026-12-12 **before any run**, from the app as it stands on `round-2`. These are the jobs the
 owner relies on every day. Each one says how it is measured: a task in the daily bench sets, or read from the code when
 it is not a sentence sent to a route.

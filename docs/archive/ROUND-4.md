@@ -1,5 +1,8 @@
 # Round 4: the work file
 
+> **Archived 2026-12-31.** The queue of round 4. Not kept up to date. It calls the app Roamies where it was written before the name changed; commit hashes in it are the old
+> ones (`commit-map.txt`).
+
 Written 2026-12-10. This file is the queue. It lives in the repository at `docs/ROUND-4.md` on `round-2`.
 
 The owner sends one line each time: **"Read docs/ROUND-4.md and do the next open step."**
@@ -52,7 +55,7 @@ There is no setting for "how flexible". The behaviour is the same on every route
 
 ### A1. Table of every action (plan only)
 
-Status: done (2026-12-11, `5857429`). Report: [reports/round-4/A1.md](reports/round-4/A1.md).
+Status: done (2026-12-11, `5857429`). Report: [reports/round-4/A1.md](../reports/round-4/A1.md).
 
 List every action Jarvis can take, on every route. For each: what triggers it today, what it changes (on disk, on screen, in state, outside the Mac), and whether it can be undone today and how.
 
@@ -68,7 +71,7 @@ Stop: chat reviews first.
 
 ### A2. Bench by grade, and the rule's new wording (plan only)
 
-Status: done (2026-12-12, `f361a66`). Report: [reports/round-4/A2.md](reports/round-4/A2.md). Waits for the owner's yes.
+Status: done (2026-12-12, `f361a66`). Report: [reports/round-4/A2.md](../reports/round-4/A2.md). Waits for the owner's yes.
 
 1. Re-read the existing bench results (wording sets, must-not set, the Venice six-tools run) by grade: how many wrong actions fall in each grade, per route.
 2. Propose the bar for grade one (how many wrong shows, on sentences spoken while he is addressed, are acceptable). Grades two and three stay at zero.
@@ -81,7 +84,7 @@ Stop: owner's yes (the grades, the grade-one bar, the wording).
 
 ### A2a. The owner's answers to A2, and two fixes it found
 
-Status: done, merged (2026-12-12, `f2d5124`). Report: [reports/round-4/A2a.md](reports/round-4/A2a.md). `test:all` green three times in a row; Gemma 4 E4B 148 of 159 right before and after, no task changed; Opus 5.5 147 → 151, four tasks better (L14, L15, W10, U9), none worse. Venice's run is his, the command is in the report.
+Status: done, merged (2026-12-12, `f2d5124`). Report: [reports/round-4/A2a.md](../reports/round-4/A2a.md). `test:all` green three times in a row; Gemma 4 E4B 148 of 159 right before and after, no task changed; Opus 5.5 147 → 151, four tasks better (L14, L15, W10, U9), none worse. Venice's run is his, the command is in the report.
 
 **The owner's answers (2026-12-12).** Add them to `docs/reports/round-4/A2.md` under "The owner's answers".
 
@@ -125,7 +128,7 @@ The owner, 2026-12-12: everything that is not working properly is collected in o
 
 ### E1. The daily jobs, one set, measured on all three routes (bench and report; no fixes)
 
-Status: done (2026-12-12, `4dcedc4` the list and the sets, the report below). Report: [reports/round-4/E1.md](reports/round-4/E1.md). The jobs are in [DAILY-JOBS.md](DAILY-JOBS.md); the daily bench is sets J, K and O (set D is taken and frozen, and a set over 40 tasks cannot run under the 40-request cap). Three runs on each route: the local model 27 of 36 jobs work, Opus 5.5 29 of 36, every task the same in all three runs; the must-not partners 6 of 6 on both. Venice is his to run (`bench/venice-daily.sh`). [BROKEN.md](BROKEN.md) started with 23 entries.
+Status: done (2026-12-12, `4dcedc4` the list and the sets, the report below). Report: [reports/round-4/E1.md](../reports/round-4/E1.md). The jobs are in [DAILY-JOBS.md](DAILY-JOBS.md); the daily bench is sets J, K and O (set D is taken and frozen, and a set over 40 tasks cannot run under the 40-request cap). Three runs on each route: the local model 27 of 36 jobs work, Opus 5.5 29 of 36, every task the same in all three runs; the must-not partners 6 of 6 on both. Venice is his to run (`bench/venice-daily.sh`). [BROKEN.md](../BROKEN.md) started with 23 entries.
 
 1. **Write the list of daily jobs first,** from the app as it is, and commit it before measuring. At least these:
    - **To-dos and reminders:** add one; add one with a day and time; tick one off; drop one; change when it is due; show the list; show one by name (also when its title doesn't hold the words "to do"); a reminder that comes at its time.
@@ -145,7 +148,7 @@ Stop: chat reviews first.
 
 ### E2. To-dos and reminders, flawless on every route
 
-Status: done (2026-12-13, `4fee6eb`). Report: [reports/round-4/E2.md](reports/round-4/E2.md). Set J reads "works" 12 of 12 on the local model and on Opus 5.5, three runs out of three (before: 9 and 7). Code fixes: "am" is a time word only after a number, "put … on my list" is a to-do code makes itself, "give me a nudge" is a reminder. Nothing worse: local 175 → 179 over 195 tasks, Claude 173 = 173 over 183; `test:all` green three times. Venice is his (`bench/venice-daily.sh J`).
+Status: done (2026-12-13, `4fee6eb`). Report: [reports/round-4/E2.md](../reports/round-4/E2.md). Set J reads "works" 12 of 12 on the local model and on Opus 5.5, three runs out of three (before: 9 and 7). Code fixes: "am" is a time word only after a number, "put … on my list" is a to-do code makes itself, "give me a nudge" is a reminder. Nothing worse: local 175 → 179 over 195 tasks, Claude 173 = 173 over 183; `test:all` green three times. Venice is his (`bench/venice-daily.sh J`).
 
 Fix every failure E1 found in this group, tests first, all three routes, merged under the usual rule. Set D's rows for this group must read "works" on all three, three runs out of three.
 
@@ -153,7 +156,7 @@ Stop: compact.
 
 ### E3. Calendar and inbox, by code, on every route
 
-Status: done and accepted (2026-12-14, `3d22ba8`; built at `97f8cb2`, the matrix's one source added with his yes). Report: [reports/round-4/E3.md](reports/round-4/E3.md); the apps rule's wording, with his yes, is [reports/round-4/E3-wording.md](reports/round-4/E3-wording.md). Set K (21 tasks now) reads 21 of 21 on the local model and 20 of 21 on Opus 5.5, three runs out of three; nothing worse (local 179 → 189 of 204, Claude 171 → 173 of 183). `read_app` reads the inbox, the matrix, the projects, the tags and says plainly that its API gives no boards; a screenshot for a task question is refused; Super Productivity is opened to be read and said (`settings/apps.json`). Venice, his run of 2026-12-14: 21 of 21, three runs the same. With his yes of 2026-12-14 the matrix has one source, the tags in Super Productivity: `show_matrix` is retired on every route (local 190 of 204, nothing worse; `test:all` three times green). The changes there, each with its grade, are at the end of the report, for his decision.
+Status: done and accepted (2026-12-14, `3d22ba8`; built at `97f8cb2`, the matrix's one source added with his yes). Report: [reports/round-4/E3.md](../reports/round-4/E3.md); the apps rule's wording, with his yes, is [reports/round-4/E3-wording.md](../reports/round-4/E3-wording.md). Set K (21 tasks now) reads 21 of 21 on the local model and 20 of 21 on Opus 5.5, three runs out of three; nothing worse (local 179 → 189 of 204, Claude 171 → 173 of 183). `read_app` reads the inbox, the matrix, the projects, the tags and says plainly that its API gives no boards; a screenshot for a task question is refused; Super Productivity is opened to be read and said (`settings/apps.json`). Venice, his run of 2026-12-14: 21 of 21, three runs the same. With his yes of 2026-12-14 the matrix has one source, the tags in Super Productivity: `show_matrix` is retired on every route (local 190 of 204, nothing worse; `test:all` three times green). The changes there, each with its grade, are at the end of the report, for his decision.
 
 The same for this group. Reads go through Super Productivity's API by code, on every route; a screenshot is never taken to answer a question about his tasks or calendar. Super Productivity closed: Jarvis says so, opens it himself and answers, but only once the apps rule is reworded with the owner's yes (show old and new side by side first, and stop for it): only apps on a list in a setting, Super Productivity alone to start, only when his question needs it, always announced.
 
@@ -169,8 +172,8 @@ Stop: owner's yes for the wording (given 2026-12-13), then compact.
 
 ### E4. Notes in the vault, on every route
 
-Status: done (2026-12-14, `6737646`). Report: [reports/round-4/E4.md](reports/round-4/E4.md); the header's form,
-with his eight changes, is [reports/round-4/E4-header.md](reports/round-4/E4-header.md). Set O (15 tasks now) reads
+Status: done (2026-12-14, `6737646`). Report: [reports/round-4/E4.md](../reports/round-4/E4.md); the header's form,
+with his eight changes, is [reports/round-4/E4-header.md](../reports/round-4/E4-header.md). Set O (15 tasks now) reads
 15 of 15 on the local model and 14 of 15 on Opus 5.5, three runs out of three; nothing worse (local 193 → 197 of
 207; on Claude's route the two that changed were the bench not seeing a title code never logs, and U9 is a coin-flip
 on both sides). Every note Roamies writes starts with a ten-field header, three fields a model's and seven code's;
@@ -196,7 +199,7 @@ Stop: chat reviews first, after the form is proposed and again after the build.
 
 ### E5. The briefings and what carried over
 
-Status: done (2026-12-15, `36ac908`). Report: [reports/round-4/E5.md](reports/round-4/E5.md). Set P (12 tasks, frozen
+Status: done (2026-12-15, `36ac908`). Report: [reports/round-4/E5.md](../reports/round-4/E5.md). Set P (12 tasks, frozen
 before any run) reads 12 of 12 on the local model and on Opus 5.5, three runs out of three (before: 3 and 3);
 nothing worse (local 200 → 209 of 219, Claude 194 = 194 of 207). `docs/BROKEN.md` 22 and 23 are closed: a briefing he
 asks for is given by code on every route, worded exactly as the one at its time, and what carried over is what was
@@ -211,9 +214,9 @@ Stop: compact.
 ### E6. Answering by voice, and what he sees and hears
 
 Status: accepted (2026-12-17, `10d0509`), with two things put right: guarantee 8's new wording is in `CLAUDE.md` with his yes of
-2026-12-17 ([reports/round-4/E6-wording.md](reports/round-4/E6-wording.md)), and the wait past a window's end is
+2026-12-17 ([reports/round-4/E6-wording.md](../reports/round-4/E6-wording.md)), and the wait past a window's end is
 now a setting (`limits.answerFinishSeconds`, default 12, 1 to 30), read by the sidecar and passed to the voice
-helper. Report: [reports/round-4/E6.md](reports/round-4/E6.md). `docs/BROKEN.md` 24,
+helper. Report: [reports/round-4/E6.md](../reports/round-4/E6.md). `docs/BROKEN.md` 24,
 21, 18 and 19 are closed: an answer window waits for his sentence to end (at most `limits.answerFinishSeconds`, in the
 voice helper, the shell and the sidecar), stand down clears the orb's listening ring, its level, the answer
 window's draining ring, the ask bar and anything held while the page moved screens, a change of the model
@@ -230,8 +233,8 @@ Stop: compact.
 
 Status: **accepted** (2026-12-19; built 2026-12-18, `750e2f6`). Guarantee 1's new wording has his yes of 2026-12-17 **with
 his addition** ("and only with a tag or a project that is already in the app: it creates neither") and is in
-`CLAUDE.md`; the two wordings stay side by side in [reports/round-4/E6b-wording.md](reports/round-4/E6b-wording.md).
-Report: [reports/round-4/E6b.md](reports/round-4/E6b.md). Set Q (12 tasks, frozen by hash before any run and before
+`CLAUDE.md`; the two wordings stay side by side in [reports/round-4/E6b-wording.md](../reports/round-4/E6b-wording.md).
+Report: [reports/round-4/E6b.md](../reports/round-4/E6b.md). Set Q (12 tasks, frozen by hash before any run and before
 the code) reads 12 of 12 on the local model and on Opus 5.5, three runs out of three; nothing worse (local: no task
 changed; Claude: J, K and O as before). `docs/DAILY-JOBS.md` 2.17 to 2.21. His four conditions are all in the code:
 a name that matches none is said with the nearest one or two as a question and nothing is written without his yes;
@@ -253,7 +256,7 @@ Stop: owner's yes for the wording, then compact.
 
 ### E6c. What is still open in docs/BROKEN.md
 
-Status: accepted (2026-12-19). Report: [reports/round-4/E6c.md](reports/round-4/E6c.md).
+Status: accepted (2026-12-19). Report: [reports/round-4/E6c.md](../reports/round-4/E6c.md).
 His Venice run of set S is still his to make: `bash showcase/tauri/sidecar/bench/venice-daily.sh S`.
 One new entry he added that is not to be fixed now: **35**, "He left a note on my desk about the seminar." reads his
 notes on Claude's and Venice's routes.
@@ -286,7 +289,7 @@ runs the same**; all three routes 12 of 12. Guarantee 3's added clause is in `CL
 Two new entries he added, not to be fixed now: **36** ("Can pi be irrational?" gets "What exactly should I ask
 pi?") and **37** ("Tell Pi Day jokes at the party." is taken as a hand-off).
 Earlier status line, kept: built (2026-12-19), waiting on his Venice run. Plan accepted with his three answers:
-[reports/round-4/E6d-plan.md](reports/round-4/E6d-plan.md). Report: [reports/round-4/E6d.md](reports/round-4/E6d.md).
+[reports/round-4/E6d-plan.md](../reports/round-4/E6d-plan.md). Report: [reports/round-4/E6d.md](../reports/round-4/E6d.md).
 Code first on every route, with his exception for a frame that names nothing; guarantee 12 reworded as he approved,
 with his added clause; way (a) for private mode, because pi supports loading skills, extensions and prompt
 templates from a path for one run (`--skill`, `--extension`, `--prompt-template`, each taking a directory).
@@ -324,8 +327,8 @@ Stop: chat reviews first.
 Status: **signed off** (2026-12-20): E7 and **Part E, the daily basics, signed off by the owner**, with the eight
 entries 1, 2, 14, 32, 33, 35, 36, 37 of `docs/BROKEN.md` left open; his spoken checks come after, and what they turn up
 comes as entries for `docs/BROKEN.md`. The parked steps stay parked (his word). The Venice guard accepted (`cd297bc`).
-Earlier status line, kept: waiting on his yes (2026-12-20, measured at `3b9c328`). Report: [reports/round-4/E7.md](reports/round-4/E7.md);
-the live checks: [reports/round-4/E7-live.md](reports/round-4/E7-live.md). The daily sets J, K, O, P, Q, S, T, three
+Earlier status line, kept: waiting on his yes (2026-12-20, measured at `3b9c328`). Report: [reports/round-4/E7.md](../reports/round-4/E7.md);
+the live checks: [reports/round-4/E7-live.md](../reports/round-4/E7-live.md). The daily sets J, K, O, P, Q, S, T, three
 runs each: local 96 of 96, Opus 5.5 94 of 96 (K10 = BROKEN 32, O4 = BROKEN 14). Full bench: local 246 of 261 in all
 three runs, no task changed; Claude 208 of 219 as in E6, no task changed, Q, S, T 36 of 36. Venice, his runs of
 2026-12-20: daily sets 95 of 96 (O14 = BROKEN 33, 1 of 3); full bench 152 of 159 against 154 on 17 December, L2 and
