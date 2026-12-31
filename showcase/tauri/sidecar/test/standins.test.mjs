@@ -40,8 +40,10 @@ assert.deepEqual(bundled.sort(), ['bench/relay.mjs', 'test/netguard-run.test.mjs
 
 // nospport.mjs itself, in a process under sandbox-exec that can't reach or bind 3876 either, so that this check never
 // reaches his Super Productivity even if the module failed: each way of connecting is refused by the module
-// (ECONNREFUSED and its line), not by the sandbox (EPERM); listening is refused; another port still works.
-{
+// (ECONNREFUSED and its line), not by the sandbox (EPERM); listening is refused; another port still works. macOS only:
+// sandbox-exec, which keeps this check off the real port whatever happens, is macOS' own (the owner, 2026-12-31).
+if (process.platform !== 'darwin') console.log('nospport.mjs in a process of its own: skipped (macOS only: sandbox-exec, which keeps the check away from the real port 3876, exists only there)');
+else {
   const { spawnSync } = await import('node:child_process');
   const PROFILE = '(version 1)(allow default)(deny network-outbound (remote ip "*:3876"))(deny network-bind (local ip "*:3876"))';
   const probe = `
