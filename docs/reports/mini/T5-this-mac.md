@@ -59,7 +59,7 @@ Found while checking the plan against the repository today.
    `fa798b4`. The check that the 114 hashes are unchanged stays.
 2. **The Air's no-reply address has a wrong number in it.** 34 commits carry it, and GitHub links the one I looked up to nobody.
    The rewrite gives all his commits the address GitHub lists for `tamagnoP`, which is the one this Mac uses.
-3. **This Mac's git name is "the owner".** It is set to "tamagnoP" in the new clone before the first commit there (Q2).
+3. **This Mac's git name is another form of his name.** It is set to "tamagnoP" in the new clone before the first commit there (Q2).
 4. **The counts, as of `c6abe90`:** 829 commits, 114 of them the original's and 715 his. They are counted again just before the
    rewrite.
 
@@ -67,7 +67,7 @@ Found while checking the plan against the repository today.
    |---|---|
    | with his real address | 641 |
    | with a no-reply address | 74 |
-   | named "the owner" (in either group) | 50 |
+   | named his other git name (in either group) | 50 |
 
 His real address is in no message and no file on `mini`, as before.
 

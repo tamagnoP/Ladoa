@@ -30,10 +30,10 @@ This file says what the Air leaves behind. It holds no address and nothing read 
   |---|---|---|
   | tamagnoP | a real address (before the switch to the no-reply address) | 631 |
   | tamagnoP | no-reply, wrong number (the Air, 2026-12-20 to 2026-12-22) | 34 |
-  | the owner | no-reply, right number (the mini) | 41 |
-  | the owner | a real address (the mini) | 10 |
-  | kenkaiii, Ken Kai, AutomationGod | the original's authors | 113 |
-  | Willem4130 | a no-reply address (the original's contributor) | 1 |
+  | his other git name | no-reply, right number (the mini) | 41 |
+  | his other git name | a real address (the mini) | 10 |
+  | kenkaiii, Ken Kai and a contributor | the original's authors | 113 |
+  | another contributor | a no-reply address (the original's contributor) | 1 |
 
 - T5's address mapping (filter-repo, Q2) needs to cover both wrong-number and real-address commits.
 - GitHub accepted the wrong-number pushes: its email-privacy setting only blocks his private address.
