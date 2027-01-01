@@ -1,7 +1,10 @@
 # The documents of the new repository
 
-2026-12-31, branch `documents`, from `main` (`b73c64d`). **Not merged.** It waits for your word, and so does the trial of the install.
+2026-12-31, branch `documents`, from `main` (`bd4d1be`). **Not merged.** It waits for your word, and so does the trial of the install.
 
+- **Accepted** (2027-01-01), all five answers yes. Since then `main` was rewritten once more, so every commit id here is the new one. What changed
+  after the yes: 12 checks in `pi.test.mjs` are skipped on Linux, not six; `THIRD_PARTY_NOTICES.md` is corrected; `CREDITS.md` and
+  [how it was built](../how-it-was-built/README.md) are new; section 2 and the questions are as you read them.
 - **The working clone** is `~/Documents/Ladoa-repo`. `~/Documents/Roamies-mini` and the fork are as they were.
 - **No guarantee's words changed:** that section of `CLAUDE.md` is the same, character for character.
 - **The app changes in one line:** the address Claude is told. The local model's and Venice's prompts are the same.
@@ -11,14 +14,14 @@
 | | Done |
 |---|---|
 | The pull requests | All 8 closed, their branches deleted |
-| `a183458` | The LESSONS line: merge on this Mac |
-| `0089694` | Dependabot's settings file is gone |
-| `fea1e06` | On Linux that test's `sandbox-exec` part is skipped and says why. The rest of the test runs there |
-| `1cb6149` | On Linux a failed test no longer stops the steps after it, so one run shows everything. The job still ends red |
+| `201c2eb` | The LESSONS line: merge on this Mac |
+| `8899bff` | Dependabot's settings file is gone |
+| `9c5bb16` | On Linux that test's `sandbox-exec` part is skipped and says why. The rest of the test runs there |
+| `9171260` | On Linux a failed test no longer stops the steps after it, so one run shows everything. The job still ends red |
 
 **What else Linux shows:**
 
-| | On Linux (CI, `d91fd46`) |
+| | On Linux (CI, `8ce485e`) |
 |---|---|
 | The sidecar's tests | **Stop at `pi.test.mjs`**, the 78th of 173: it expects pi's macOS sandbox, which Linux doesn't have. The app itself says so there, rightly (BROKEN M90) |
 | The 95 tests after it | Not reached by CI. All pass in a run on this Mac standing in for Linux, which stopped at the same line as CI |
@@ -117,7 +120,7 @@ Kept as they were: lessons first, plan first, one commit per change, every step 
 
 - **To `docs/archive/`, nothing lost:** `ROADMAP.md`, `TESTS.md`, the long `LOCAL-ONLY.md`, `ROUND-4.md`, `DAILY-JOBS.md`. New beside them: `commit-map.txt` (861 old and new
   commits), `branches.md` (the fork's 123 branches), and the three branches never merged, as patches. Neither your real address nor the wrong-number one is in any of them.
-- **Removed, one commit of its own (`46b0f62`), the list you were to see (T5, Q18):** `SECURITY.md` and the three issue forms in `.github/ISSUE_TEMPLATE/`. All four
+- **Removed, one commit of its own (`9d49d5a`), the list you were to see (T5, Q18):** `SECURITY.md` and the three issue forms in `.github/ISSUE_TEMPLATE/`. All four
   were the original's; the forms and the policy sent people to him.
 
 ## 3. What the trial on this Mac would touch
@@ -168,8 +171,8 @@ fork, the backup copies.
 
 ## 4. Measured
 
-- **`npm run test:all`** on `d91fd46`: green, once.
-- **`npm test`** failed once on the way, and I had already pushed the seven commits before it (`1cb6149` to `2070802`). It was the guard on the prompts: Claude's changed by the address. `d91fd46` puts it
+- **`npm run test:all`** on `8ce485e`: green, once.
+- **`npm test`** failed once on the way, and I had already pushed the seven commits before it (`9171260` to `8f7b900`). It was the guard on the prompts: Claude's changed by the address. `8ce485e` puts it
   right.
 
 - The bench and Claude's sets were not run: the local model's prompt and tools are the same, and Claude's changed by one web address. No real request was made.

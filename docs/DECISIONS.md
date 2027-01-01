@@ -34,6 +34,7 @@ decision was reached is in [archive/](archive/) and [reports/](reports/). A deci
 | Decided | When |
 |---|---|
 | The repository is `tamagnoP/Ladoa`. `main` is always the current build | 2026-12-31 |
+| Its history shows only his commits. The original is credited in the licence, the README and `CREDITS.md`, not in the history; its files are the first commit | 2027-01-01 |
 | Everything is built on the Mac mini. The MacBook Air only installs, from `INSTALL.md` | 2026-12-24 |
 | Merges are made on the Mac, on his word, never on GitHub's website | 2026-12-31 |
 | His commits carry `tamagnoP` and the no-reply address | 2026-12-31 |
