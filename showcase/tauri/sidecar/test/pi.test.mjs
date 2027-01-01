@@ -9,6 +9,9 @@ import { settingsDefaults } from '../pi.mjs';
 import { codeReference, createPi, describeStep, forVoice, gateTools, isAppName, isHandoffRow, isResultRow, isDontSend, isSend, loadSettings, messageText, PI_OWN_PROVIDER, projectProblem, REMOVED, snapshot, macVoice } from '../pi.mjs';
 import { changeSettings, currentSettings, placesIn, readSettings, settingsFileOf, writeSettings, writeSettingsText } from './settingsfiles.mjs'; // round 3, item 4: the 8 settings files
 
+// Some checks expect pi inside macOS' sandbox, what goes with it, or the countdown, which never runs without it (the owner, 2026-12-31: skipped
+// elsewhere, each saying why)
+const onMac = (what, check) => { if (process.platform === 'darwin') return check(); console.log(`${what}: skipped (macOS only: sandbox-exec, which pi is sandboxed with, exists only there)`); };
 const home = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-home-')));
 const dir = path.join(home, 'Ladoa', 'state');
 const work = placesIn(home).workspace; // pi's own folder: beside the settings, not the folder that holds them
@@ -104,7 +107,7 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   await assert.rejects(tool('ask_pi').execute({ prompt: 'Count the functions in segment.py', mode: 'read' }, {}), /didn't say send/);
   assert.ok(!fs.existsSync(path.join(home, 'calls.log')), 'pi was never started');
   assert.equal(records().length, 0);
-  assert.match(asked[0].placeholder, /^Send to pi\?  Read only · in ~\/Ladoa\/pi\/workspace\n⚠ pi is started with: \S+\/bin\/pi\nSandboxed: pi can read 2 folders and write only in this project\.\n\nCount the functions in segment\.py$/);
+  onMac('the read-only Send bubble names the sandbox', () => assert.match(asked[0].placeholder, /^Send to pi\?  Read only · in ~\/Ladoa\/pi\/workspace\n⚠ pi is started with: \S+\/bin\/pi\nSandboxed: pi can read 2 folders and write only in this project\.\n\nCount the functions in segment\.py$/));
   assert.deepEqual(asked[0].choices, ['Send', "Don't send"]);
   assert.match(told[0].v, /^For pi, read only\. Count the functions in segment\.py Say send to send it\.$/);
   assert.equal(told[0].t, null, 'the prompt is read out; the bubble is the Send bubble');
@@ -140,13 +143,15 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   answer = 'yes';
   await tool('ask_pi').execute({ prompt: 'The column is called label', mode: 'edit', follow_up: true }, {});
   await settled();
-  assert.match(asked.at(-1).placeholder, /^Send to pi\?  CAN EDIT files and run commands · in ~\/Ladoa\/pi\/workspace · continues the last pi task\n⚠ pi is started with: \S+\nUndo snapshot taken\.\nSandboxed: pi can read 2 folders and write only in this project\.\n\nThe column/);
+  onMac('the Send bubble for editing names the sandbox', () => assert.match(asked.at(-1).placeholder, /^Send to pi\?  CAN EDIT files and run commands · in ~\/Ladoa\/pi\/workspace · continues the last pi task\n⚠ pi is started with: \S+\nUndo snapshot taken\.\nSandboxed: pi can read 2 folders and write only in this project\.\n\nThe column/));
   assert.match(records().at(-1)[0].snapshot, /^refs\/ladoa\/\d{4}-\d\d-\d\d_\d{6}$/);
   assert.match(records().at(-1)[0].undo, /restore --source=refs\/ladoa\//);
   assert.match(pi.live(), /A snapshot from before pi's edits is kept as refs\/ladoa\//);
   const a = calls().at(-1).args;
-  assert.deepEqual([...a.slice(0, 3), ...a.slice(5)], ['--mode', 'json', '--no-approve', '--session', 'sess-1', '--', 'The column is called label']);
-  assert.equal(a[3], '-e'); assert.match(a[4], /\/ladoa-handoff-[^/]+\/ladoa-leftovers\.ts$/, 'can edit: started with the extension'); assert.ok(!fs.existsSync(a[4]), 'its folder is removed after');
+  onMac("pi's arguments, the extension left out", () => assert.deepEqual([...a.slice(0, 3), ...a.slice(5)], ['--mode', 'json', '--no-approve', '--session', 'sess-1', '--', 'The column is called label']));
+  onMac('pi can edit: started with an extension', () => assert.equal(a[3], '-e'));
+  onMac('pi can edit: the extension is the one for leftovers', () => assert.match(a[4], /\/ladoa-handoff-[^/]+\/ladoa-leftovers\.ts$/, 'can edit: started with the extension'));
+  assert.ok(!fs.existsSync(a[4]), 'its folder is removed after');
   assert.equal(pi.heard('send'), false, 'no bubble open: speech is not an answer');
 }
 { // talking while the Send bubble is open: the bubble closing is not a "no"; what's said decides
@@ -316,7 +321,7 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   writeSettings(home, { project: '~/Documents/cells', pi: 'no-such-pi-anywhere' });
   await tool('ask_pi').execute({ prompt: 'hello', mode: 'read' }, {});
   await settled();
-  assert.match(asked.at(-1).placeholder, /\n⚠ settings\/pi\.json has changed since the last hand-off\. Check the folder above\.\n⚠ pi is started with: no-such-pi-anywhere\nSandboxed: pi can read 1 folder and write only in this project\.\n\nhello$/);
+  onMac('the Send bubble after a changed settings file names the sandbox', () => assert.match(asked.at(-1).placeholder, /\n⚠ settings\/pi\.json has changed since the last hand-off\. Check the folder above\.\n⚠ pi is started with: no-such-pi-anywhere\nSandboxed: pi can read 1 folder and write only in this project\.\n\nhello$/));
   assert.match(told.at(-1).t, /couldn't start pi \("no-such-pi-anywhere" wasn't found\).*which pi/);
   writeSettingsText(home, 'models', '{ not json');
   await assert.rejects(tool('ask_pi').execute({ prompt: 'hello', mode: 'read' }, {}), /isn't valid JSON/);
@@ -385,12 +390,14 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   assert.match(pi.live(), /- Routine "Start a research session": 1\) open Zotero {2}2\) ask pi to read TODO\.md/);
   const never = () => {}; // the bubble is left alone: nobody clicks, nobody speaks
   answer = never; told.length = 0;
-  await tool('ask_pi').execute({ prompt: 'auto one', mode: 'read' }, {});
-  await settled();
-  assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s {2}Read only · in ~\/Ladoa\/pi\/workspace\n/);
-  assert.deepEqual(asked.at(-1).choices, ['Send now', "Don't send"]);
-  assert.equal(told[0].v, 'Asking pi: auto one');
-  assert.equal(records().at(-1)[0].approved_by, 'auto');
+  await onMac('a read-only hand-off goes by itself after the countdown', async () => { // without the sandbox it never does
+    await tool('ask_pi').execute({ prompt: 'auto one', mode: 'read' }, {});
+    await settled();
+    assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s {2}Read only · in ~\/Ladoa\/pi\/workspace\n/);
+    assert.deepEqual(asked.at(-1).choices, ['Send now', "Don't send"]);
+    assert.equal(told[0].v, 'Asking pi: auto one');
+    assert.equal(records().at(-1)[0].approved_by, 'auto');
+  });
   // stopped in time: by a click on Don't send, or by saying anything but send
   answer = null;
   await assert.rejects(tool('ask_pi').execute({ prompt: 'auto two', mode: 'read' }, {}), /didn't say send/);
@@ -420,12 +427,14 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   assert.ok(!/Asking pi in/.test(asked.at(-1).placeholder)); assert.deepEqual(asked.at(-1).choices, ['Send', "Don't send"]);
   lastResolve(null); await masked;
   // a prompt with none of them, or masking off: the countdown as before, and no count
-  answer = never;
-  await tool('ask_pi').execute({ prompt: 'auto five', mode: 'read' }, {}); await settled();
-  assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s/); assert.ok(!/isn't masked/.test(asked.at(-1).placeholder));
-  writeSettings(home, { ...base, masking: false, mask: { people: ['Zorbina Quell'] } });
-  await tool('ask_pi').execute({ prompt: 'auto six for Zorbina Quell', mode: 'read' }, {}); await settled();
-  assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s/); assert.ok(!/isn't masked/.test(asked.at(-1).placeholder));
+  await onMac('the countdown with nothing masked in the prompt, and with masking off', async () => {
+    answer = never;
+    await tool('ask_pi').execute({ prompt: 'auto five', mode: 'read' }, {}); await settled();
+    assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s/); assert.ok(!/isn't masked/.test(asked.at(-1).placeholder));
+    writeSettings(home, { ...base, masking: false, mask: { people: ['Zorbina Quell'] } });
+    await tool('ask_pi').execute({ prompt: 'auto six for Zorbina Quell', mode: 'read' }, {}); await settled();
+    assert.match(asked.at(-1).placeholder, /^Asking pi in 0\.05 s/); assert.ok(!/isn't masked/.test(asked.at(-1).placeholder));
+  });
   writeSettings(home, base);
   // round 3, item 3 (the owner, 2026-12-07): while the local model is chosen the bubble says pi has its own provider;
   // otherwise it doesn't
@@ -462,7 +471,7 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
   assert.equal(pi.briefing(at(9, 5)), null, 'given once');
   const today = new Date(); const evening = pi.briefing(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 19, 0));
   assert.equal(evening.kind, 'evening'); assert.match(evening.note, /write no note, and call no tool.*What pi was asked today:\n- \d\d:\d\d \(read only, done\): /s); assert.ok(!/Daily log|write_note|list_commitments/.test(evening.note), 'feature 18: the daily note replaces the "Daily log" note');
-  assert.ok(pi.tasksOn(today).some((t) => t.prompt === 'auto one' && t.status === 'done'));
+  onMac('the hand-off sent by itself is in the day\'s tasks', () => assert.ok(pi.tasksOn(today).some((t) => t.prompt === 'auto one' && t.status === 'done')));
   // round 5, T3: a record from before the rename, with the old type names, is still read
   const oldRec = path.join(placesIn(home).piRecords, `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}_235900_old_read.jsonl`);
   fs.writeFileSync(oldRec, `${JSON.stringify({ type: 'roamies_handoff', mode: 'read', prompt: 'from before the rename' })}\n${JSON.stringify({ type: 'roamies_result', status: 'done' })}\n`);
@@ -526,7 +535,8 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
       let n = calls().length;
       answer = pressing(0, how);
       assert.match(await tool('ask_pi').execute({ prompt: `click first: ${name}`, mode }, {}), /^Sent to pi/, `the first button sends: ${name}`);
-      assert.deepEqual(asked.at(-1).choices, [first, "Don't send"]);
+      const named = () => assert.deepEqual(asked.at(-1).choices, [first, "Don't send"]);
+      if (first === 'Send now') onMac(`the countdown's button, ${name}`, named); else named();
       await settled(); assert.equal(calls().length, n + 1, name); assert.equal(records().at(-1)[0].approved_by, 'click');
       answer = pressing(1, how);
       await assert.rejects(tool('ask_pi').execute({ prompt: `click second: ${name}`, mode }, {}), /didn't say send/, `the second button doesn't: ${name}`);
@@ -550,7 +560,7 @@ const records = () => fs.readdirSync(placesIn(home).piRecords).sort().map((f) =>
     assert.match(await tool('switch_project').execute({ name: 'workspace' }, {}), /pi now works in workspace/, how);
   }
   // No label is itself a word that would settle it: these tests pass only because the position decides.
-  assert.deepEqual([...labels].sort(), ["Don't send", "Don't switch", 'Send', 'Send now', 'Switch']);
+  onMac('the labels seen, the countdown\'s among them', () => assert.deepEqual([...labels].sort(), ["Don't send", "Don't switch", 'Send', 'Send now', 'Switch']));
   assert.ok(!isSend('Switch') && !isDontSend("Don't switch"), 'a label judged as speech would not resolve: it never is');
   // Every bubble with buttons in the local-only files goes through the position rule, and none through a word check.
   for (const f of ['pi.mjs', 'calendar.mjs', 'notes.mjs', 'guard.mjs', 'reference.mjs', 'answers.mjs', 'daily.mjs']) {
