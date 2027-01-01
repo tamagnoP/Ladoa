@@ -6,7 +6,7 @@
 
 A private, local-first voice butler for macOS. It lives in the menu bar, listens when you hold two keys, and keeps your to-dos, calendar and notes.
 
-**Based on Roamies by Ken Kai, AGPL-3.0.** The original is [KenKaiii/Roamies](https://github.com/KenKaiii/Roamies). This version is changed: what it
+**Based on Roamies by Ken Kai, AGPL-3.0.** The original is [KenKaiii/Roamies](https://github.com/KenKaiii/Roamies); [CREDITS.md](CREDITS.md) says from which commit. This version is changed: what it
 does, what it may do, its look and its name.
 
 This is one person's build. It has no releases to download and never updates itself: it is built and installed by hand, with [INSTALL.md](INSTALL.md).
@@ -54,9 +54,11 @@ The exact promises are the guarantees in [CLAUDE.md](CLAUDE.md).
 | [PRIVACY.md](PRIVACY.md) | What leaves the Mac, what stays, and where |
 | [LOCAL-ONLY.md](LOCAL-ONLY.md) | What this build does, in short; shipped in the app |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | How to work on it |
+| [docs/how-it-was-built/](docs/how-it-was-built/README.md) | How Ladoa was built and tested, with the numbers |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | What is decided |
 | [docs/BROKEN.md](docs/BROKEN.md) | What is known not to work |
 | [docs/archive/](docs/archive/) | The long history |
+| [CREDITS.md](CREDITS.md) | What Ladoa is based on, and by whom |
 
 ## Licence
 
