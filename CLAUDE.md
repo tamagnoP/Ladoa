@@ -1,9 +1,9 @@
 # Ladoa, local-only build
 
-This is a personal fork of [KenKaiii/Roamies](https://github.com/KenKaiii/Roamies), a desktop AI companion built with
-Tauri. All work happens on branches of `tamagnoP/Roamies`: `local-only` holds what has passed a round's live test
-by the owner, `next` what is finished and waiting for it (see "Git"). `LOCAL-ONLY.md` describes every change
-made to upstream and is the user-facing reference: read it before changing anything.
+Ladoa is a private, local-first voice butler for macOS, built with Tauri. Based on Roamies by Ken Kai, AGPL-3.0
+([KenKaiii/Roamies](https://github.com/KenKaiii/Roamies)), and changed. All work happens in `tamagnoP/Ladoa`, where
+`main` is always the current build (see "Git"). `LOCAL-ONLY.md` says in short what the build does and is shipped in the
+app; `docs/DECISIONS.md` says what is decided. Read both before changing anything.
 
 ## What this build must guarantee
 
@@ -324,7 +324,7 @@ grants across rebuilds, so it needs neither.
   run there moves by one or two tasks with unchanged code, so "no worse" is judged on the tasks that go through the
   code the item changed; the rest is reported as noise unless a rerun of those tasks confirms it. Each report says at
   the top how many real requests the item made (the owner, 2026-12-04).
-  The cap of 40 requests a run (`docs/ROUND-4.md`, "Benches") counts real requests that leave the Mac, to Claude or
+  The cap of 40 requests a run (`docs/archive/ROUND-4.md`, "Benches") counts real requests that leave the Mac, to Claude or
   Venice; runs on the local model are not capped (the owner, 2026-12-11).
   When a task that varies from run to run is the only thing worse, it is run three times on the old code and three
   times on the new, and all six outcomes are reported, before it is set aside (the owner, 2026-12-10).
@@ -344,39 +344,33 @@ grants across rebuilds, so it needs neither.
   OpenAI libraries send or log (`CLEARED_ENV`, `CLEARED_PREFIXES`; the owner, 2026-11-27 19:01).
 - **Update `LOCAL-ONLY.md`** in the same commit as the behaviour it describes.
 - **If a test fails, find the cause.** Do not weaken or delete a test to get a pass; say what failed.
-- **Update `ROADMAP.md`** in the same commit as any change of status: when a feature is started, finished, merged,
-  or its plan changes, move its entry, fill in the branch and commit, and add a dated line to the decisions log for
-  anything decided or reversed. `ROADMAP.md` is a record, not an instruction: only build a feature when the owner
-  gives you its prompt.
+- **Update `docs/DECISIONS.md`** in the same commit as anything decided or reversed, with its date, and `docs/BROKEN.md`
+  with what is found broken or fixed. Both are records, not instructions: only build a feature when the owner gives
+  you its prompt.
 
 ## Git
 
-The way of working from 2026-12-03 (the owner's decision; rounds replace the test groups of 2026-11-25):
+The way of working from 2026-12-31 (the owner's decision, with the new repository; it replaces `local-only`, `next` and the
+rounds of 2026-12-03):
 
-- **Branches.** `local-only` holds what has passed a round's live test. `next` holds the finished features waiting for
-  one. Each new feature branches off `next`, named for the feature. (Feature 18's `daily-note` was made off
-  `local-only` before `next` existed.) Do not commit to `main`, and do not force-push.
+- **Branches.** `main` is always the current build. Each piece of work is a branch made from `main`, named for it. Do not
+  commit to `main`, and do not force-push.
+- **Merges are made on this Mac**, with `git merge --no-ff`, on the owner's word, and then pushed. Never with GitHub's
+  website or `gh pr merge`: they put the profile's name and GitHub's own address on the commit.
+- **The name and address on every commit:** `tamagnoP` and his GitHub no-reply address, as author and committer. Check
+  both before the first commit in a clone (`git var GIT_AUTHOR_IDENT`). His real address is in no commit and no file.
 - **Lessons first, for every feature** (feature 37). Read `LESSONS.md` in the repo root before planning. After each
   mistake found in review or testing, add three lines to it (what went wrong, why, what to do differently) and
   commit them with the fix.
-- **Plan first, for every feature.** The owner answers the plan. Then build it. Each item of his queue gets one
-  report, in `~/Documents/roamies-reports`, with the real clock time in its name. Stop and ask earlier only when
-  something in the plan doesn't hold, or a guarantee would change.
-- **One commit per coherent change**, with a plain message saying what changed. Push the feature's branch.
+- **Plan first, for every feature.** The owner answers the plan. Then build it. Each piece of work gets one report, in
+  `docs/reports/`. Stop and ask earlier only when something in the plan doesn't hold, or a guarantee would change.
+- **One commit per coherent change**, with a plain message saying what changed.
 - **Every step ends pushed** (the owner, 2026-12-19). A step is not finished until its branch is on GitHub: push it,
   then say "pushed" with the commit `origin/<branch>` points to as the last line of the reply.
-- **Into `next`:** when the feature is finished, `test:all` has passed, and the owner has said its review is
-  accepted, merge its branch into `next` (a fast-forward when it can be) and push `next`.
-- **Into `local-only`:** nothing, until the owner says a round's live test has passed. Then `next` is
-  fast-forwarded into `local-only` and pushed.
-- **Rounds.** Work is done in rounds (`ROADMAP.md`, "The owner's plan of 2026-12-02: rounds"). Inside a round each
-  feature is planned first and reviewed before it merges into `next`. At a round's end Claude Code runs its own
-  end-to-end pass on `next`; the owner installs the build once and runs one spoken test script; what he finds is
-  fixed before the next round starts. A feature's checks are written into `TESTS.md` on its branch, in the same
-  commits as the feature, so they reach `next` with it. At a round's end Claude Code gives the owner the list of
-  checks left for him, the spoken ones first, and he writes the round's spoken test script from it, as a file of his
-  own in `~/Documents/roamies-reports/jarvis-plan/` (the owner, 2026-12-03).
-- Never push to, or open a pull request against, `KenKaiii/Roamies`.
+- **Before a merge:** `test:all` has passed, and the owner has said the work is accepted.
+- **His live checks.** He installs each build himself, with `INSTALL.md`. The checks only he can do are listed in the
+  report, the spoken ones first.
+- Never push to, or open a pull request against, `KenKaiii/Roamies`. Nothing more goes to the fork `tamagnoP/Roamies`.
 
 ## Do not
 

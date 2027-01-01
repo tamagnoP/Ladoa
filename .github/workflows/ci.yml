@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: ['**']
   pull_request:
     branches: [main]
 
@@ -40,7 +40,10 @@ jobs:
         working-directory: showcase/tauri/sidecar
         run: npm ci
 
+      # On Linux a failed test doesn't stop the steps after it, so one run shows everything; the last step fails the job.
       - name: Test sidecar
+        id: sidecar-tests
+        continue-on-error: ${{ runner.os == 'Linux' }}
         working-directory: showcase/tauri/sidecar
         run: npm test
 
@@ -127,3 +130,9 @@ jobs:
           echo "Ladoa started its sidecar and showed the Ladoa (pid $pid)"
           SH
           dbus-run-session -- xvfb-run -a -s '-screen 0 1600x1000x24' bash "$RUNNER_TEMP/smoke.sh"
+
+      - name: The sidecar's tests passed
+        if: ${{ !cancelled() && steps.sidecar-tests.outcome == 'failure' }}
+        run: |
+          echo "The sidecar's tests failed: see the step 'Test sidecar'." >&2
+          exit 1

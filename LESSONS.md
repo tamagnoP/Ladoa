@@ -674,3 +674,9 @@ differently. Read this file at the start of each feature (CLAUDE.md, "How to wor
 - **What went wrong:** "Nothing was changed.Understood" was entered as the app's fault. The page showed two replies in two bubbles; the blind set's
   runner had joined them into one text.
 - **Do differently:** before an entry names the app, look at the messages the page was sent, not at the runner's summary of them.
+
+## Merge on this Mac, never through GitHub's website (2026-12-31)
+
+- **What went wrong:** pull requests 12 and 13 were merged on GitHub, which put the profile's name on the two commits and GitHub's own address and signature
+  beside it. The rewrite for the new repository needed an exception for them.
+- **Do differently:** `git merge --no-ff` on this Mac, then push; never the website's button or `gh pr merge`. Always so in the new repository.

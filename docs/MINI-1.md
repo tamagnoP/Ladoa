@@ -1,5 +1,8 @@
 # Mini 1: the work file for the Mac mini
 
+> **Since 2026-12-31** the work is in `tamagnoP/Ladoa`, on branches made from `main` (`CLAUDE.md`, "Git"). Everything is built on the Mac mini; the MacBook Air only installs,
+> from `INSTALL.md`, and that install is T6. Where this file names `round-2`, `mini`, `origin/round-2` or the Air as a place to build, read it as history.
+
 Written 2026-12-20. This file is the queue for the Mac mini. It lives in the repository at `docs/MINI-1.md` on the branch `mini`.
 
 The owner sends one line each time: **"Read docs/MINI-1.md and do the next open step."**

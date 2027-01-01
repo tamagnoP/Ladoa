@@ -1,5 +1,8 @@
 # Roamies local-only: roadmap and record
 
+> **Archived 2026-12-31.** The record of what was built and decided up to 2026-12-06. Not kept up to date. It calls the app Roamies where it was written before the name changed; commit hashes in it are the old
+> ones (`commit-map.txt`).
+
 A living record of what has been built, what is being built, and what is planned for this fork
 (`tamagnoP/Roamies`, branch `local-only`). `LOCAL-ONLY.md` describes how the build behaves; `CLAUDE.md` holds the
 rules for working on it; this file tracks the work itself.

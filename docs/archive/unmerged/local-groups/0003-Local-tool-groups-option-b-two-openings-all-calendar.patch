@@ -1,0 +1,174 @@
+From 72beb18491806701e1b99c3bc0f3228eb4ba24e0 Mon Sep 17 00:00:00 2001
+From: tamagnoP <122553990+tamagnoP@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 10:03:10 +0000
+Subject: [PATCH 3/3] Local tool groups, option (b): two openings, all
+ (calendar requests too) and files and notes joined
+
+---
+ LOCAL-ONLY.md                                 |  8 +++----
+ TESTS.md                                      |  4 ++--
+ showcase/tauri/sidecar/catalogue.json         |  2 +-
+ showcase/tauri/sidecar/lite.mjs               | 15 ++++++-------
+ showcase/tauri/sidecar/localserver.mjs        | 10 ++++-----
+ showcase/tauri/sidecar/test/lite.test.mjs     | 21 ++++++++++---------
+ .../tauri/sidecar/test/localserver.test.mjs   |  7 ++++---
+ 7 files changed, 35 insertions(+), 32 deletions(-)
+
+diff --git a/LOCAL-ONLY.md b/LOCAL-ONLY.md
+index 6b78b59..462b684 100644
+--- a/LOCAL-ONLY.md
++++ b/LOCAL-ONLY.md
+@@ -2804,11 +2804,11 @@ request fails with a network error before any reply; and in private mode. A slow
+   what it must supply: a new to-do's or a note's own text, or the answer about a file it read. Times, days and
+   lengths are read by code from what you said, never taken from the model. A hand-off to pi, the screen, drawing and
+   clicking are refused by a line.
+-- **The local tool groups** (round 2, item 8; the catalogue plan's step 3; branch `local-groups`, kept as a patch).
++- **The local tool groups** (round 2, item 8; the catalogue plan's step 3; the owner's option (b), 2026-12-05).
+   Code picks the tools the local model is offered by your words, from the catalogue's words per group (`groups` in
+-  `catalogue.json`): calendar and to-dos (7 tools), notes (4) or files and apps (3); none of the words, or more than one
+-  group's, all 14, as before. The model never picks a group. The warm-up warms the four openings and notes whether each
+-  is still reused after a request with a tool round in the calendar group.
++  `catalogue.json`): notes or files words and no calendar words, the notes and files tools joined (7); anything else,
++  calendar requests too, all 14, as before. The model never picks a group. The warm-up warms both openings and notes
++  whether each is still reused after a request with a tool round.
+ - **A tool call written out as text** (the owner, 2026-11-27). When the local model's reply is a tool call written as
+   text instead of made (`unschedule_block{todo:…}`), it is never shown, spoken or run: the reply is "I couldn't do
+   that here. Nothing was changed." (after a change that did run, its line, then "I couldn't do the rest of that here;
+diff --git a/TESTS.md b/TESTS.md
+index df661ce..10b1e22 100644
+--- a/TESTS.md
++++ b/TESTS.md
+@@ -1167,10 +1167,10 @@ In private mode ("Keep this private."), with the local model set up; say "back t
+    thesis chapter off the calendar": "Take the block for "Thesis chapter 2" off the calendar?". Say "mark the report
+    draft as done": "Mark "Grant report draft" as done?"; no: still open. No request to Claude in any of them.
+ 
+-### The local tool groups (round 2, item 8, 2026-12-04; branch `local-groups`, kept as a patch)
++### The local tool groups (round 2, item 8, 2026-12-05; branch `local-groups`)
+ 
+ 1. **A group.** With the local route answering, say "search my notes for the antibody dilution": the request to the
+-   local server offers the four notes tools only (`BODIES=<file>` on the bench shows the body).
++   local server offers the seven notes and files tools only (`BODIES=<file>` on the bench shows the body).
+ 2. **All.** Say "make a note to book the room" (notes and calendar words): all 14 tools, as before.
+ 
+ ## Group 4: features 17, 28, 15, 20 and 27
+diff --git a/showcase/tauri/sidecar/catalogue.json b/showcase/tauri/sidecar/catalogue.json
+index a6bd4e7..22faca8 100644
+--- a/showcase/tauri/sidecar/catalogue.json
++++ b/showcase/tauri/sidecar/catalogue.json
+@@ -1,6 +1,6 @@
+ {
+   "about": "Round 2, item 2 (the catalogue plan's step 2, 2026-11-30, with the owner's answers of 2026-12-01): a row per tool, on Claude's route or the local route, and per action answered by code that has no tool of its own. does: what it does, Mission Control's text. needs: what it needs to be done (nothing, todo, day, time, length, text, note, words, file, folder, app, window, project, task, fact, item, picture). meaning: its key in meanings.json, when code answers it by meaning. byCode: alone (code decides and does it from his words), slots (code does it once what it needs is said), model (only the model). group: the local route's group (calendar, notes, files), not used yet. kind: tool, server (run by the provider) or action (answered by code, no tool). full and short (round 2, item 3, the owner's 2c): the one place every tool's description comes from (describe.mjs): full for Claude's route and any route that sends the whole schemas, short for the local route's tools; {{name}} is a value filled in when the tools are made. A short form says what the full one says, except where the bench shows the local model does better without a part: then the short form leaves it out and the row's shortLess says what and why (the owner, 2026-12-04). Which route has each, whether it ends a request with a line worded by code (onecall.mjs), how often it was used and its size are worked out by catalogue.mjs, not kept here.",
+-  "groups": {"about": "Round 2, item 8 (the catalogue plan's step 3): the local route's tool groups. Code picks one by these words in his sentence (whole words, as checks.mjs's normal() gives them): exactly one group's words, that group's tools only; none, or more than one group's, all the local tools, as before. The model never picks a group.", "calendar": ["calendar", "book", "block", "schedule", "reschedule", "move", "push", "slot", "remind", "reminder", "reminders", "to do", "to dos", "todo", "todos", "task", "tasks", "due", "deadline", "done", "finished", "tick", "drop", "my list", "on my plate"], "notes": ["note", "notes", "vault", "write down", "jot", "daily"], "files": ["file", "files", "folder", "folders", "py", "md", "txt", "pdf", "csv", "docx", "tex"]},
++  "groups": {"about": "Round 2, item 8 (the catalogue plan's step 3; the owner's option (b), 2026-12-05): the words of the local tools' groups (each row's group). Code finds them in his sentence (whole words, as checks.mjs's normal() gives them) and offers one of two openings: notes or files words and no calendar words, the notes and files tools joined; anything else, all the local tools, as before. The model never picks a group.", "calendar": ["calendar", "book", "block", "schedule", "reschedule", "move", "push", "slot", "remind", "reminder", "reminders", "to do", "to dos", "todo", "todos", "task", "tasks", "due", "deadline", "done", "finished", "tick", "drop", "my list", "on my plate"], "notes": ["note", "notes", "vault", "write down", "jot", "daily"], "files": ["file", "files", "folder", "folders", "py", "md", "txt", "pdf", "csv", "docx", "tex"]},
+   "rows": [
+     { "name": "take_screenshot", "kind": "tool", "does": "Takes a picture of the screen to look at.", "needs": ["nothing"], "meaning": null, "byCode": "model", "group": null, "full": "Look at the user's screen. target: 'front' = just the window they're working in (best default when they say 'this' or 'here'), an app name like 'browser', 'Safari', 'Figma' or 'Notes' (works even if it's hidden behind other windows), 'window:<id>' from list_windows, or 'screen' for everything.", "short": null },
+     { "name": "list_windows", "kind": "tool", "does": "Lists the open windows by app and title.", "needs": ["nothing"], "meaning": null, "byCode": "model", "group": null, "full": "List the open app windows (app, title, id), front to back.", "short": null },
+diff --git a/showcase/tauri/sidecar/lite.mjs b/showcase/tauri/sidecar/lite.mjs
+index 61f95e5..9009662 100644
+--- a/showcase/tauri/sidecar/lite.mjs
++++ b/showcase/tauri/sidecar/lite.mjs
+@@ -48,15 +48,16 @@ export const LITE_TOOLS = [
+   fn('open', { app: S }, ['app']),
+ ];
+ export const LITE_NAMES = LITE_TOOLS.map((t) => t.function.name);
+-/** Round 2, item 8 (the catalogue plan's step 3): the local tool groups, from the catalogue's rows (group) and words
+- *  (groups). Code picks one by his words; the model never picks a group. */
+-export const LITE_GROUPS = Object.freeze(Object.fromEntries(['calendar', 'notes', 'files'].map((g) => [g, Object.freeze(LITE_NAMES.filter((n) => groupOf(n) === g))])));
+-/** The group his sentence names: exactly one group's words in it (whole words, normal()'s form) → that group; none,
+- *  or more than one → 'all'. */
++/** Round 2, item 8 (the catalogue plan's step 3; the owner's option (b), 2026-12-05): two openings, 'all' and one
++ *  joined group of the catalogue's notes and files tools. Code picks by his words; the model never picks a group. */
++const JOINED = Object.freeze({ filesNotes: ['notes', 'files'] });
++export const LITE_GROUPS = Object.freeze(Object.fromEntries(Object.entries(JOINED).map(([g, parts]) => [g, Object.freeze(LITE_NAMES.filter((n) => parts.includes(groupOf(n))))])));
++/** The opening his sentence gets: notes or files words in it (whole words, normal()'s form) and no calendar words →
++ *  'filesNotes'; anything else (calendar requests too) → 'all', as before the groups. */
+ export function pickGroup(said) {
+   const t = ` ${normal(said)} `;
+-  const hit = Object.keys(LITE_GROUPS).filter((g) => GROUP_WORDS[g].some((w) => t.includes(` ${w} `)));
+-  return hit.length === 1 ? hit[0] : 'all';
++  const hit = Object.keys(GROUP_WORDS).filter((g) => GROUP_WORDS[g].some((w) => t.includes(` ${w} `)));
++  return Object.keys(JOINED).find((g) => hit.length > 0 && hit.every((h) => JOINED[g].includes(h))) ?? 'all';
+ }
+ /** A group's tools, in LITE_TOOLS' order ('all': every one, as before). */
+ export const groupTools = (group = 'all') => (group === 'all' || !LITE_GROUPS[group] ? LITE_TOOLS : LITE_TOOLS.filter((t) => LITE_GROUPS[group].includes(t.function.name)));
+diff --git a/showcase/tauri/sidecar/localserver.mjs b/showcase/tauri/sidecar/localserver.mjs
+index 8dd0b87..014aab3 100644
+--- a/showcase/tauri/sidecar/localserver.mjs
++++ b/showcase/tauri/sidecar/localserver.mjs
+@@ -132,12 +132,12 @@ export async function liveCheck({ post, stats, model, name, clock = () => perfor
+   const ms = Math.round(clock() - t0), cached = [cachedOf(again), cachedOf(after)];
+   if (!promptOf(first) || promptOf(again) <= promptOf(first) || cachedOf(again) < REUSED_SHARE * promptOf(again)) return { problem: 'The local model server doesn\'t keep the opening apart from the request (transient_context), which was tested.', ms, cached };
+   if (cachedOf(after) < REUSED_SHARE * promptOf(after)) return { problem: 'The local model server lost the opening after a request with a tool round: it isn\'t keeping 6 checkpoints (APC_CHECKPOINT_ENTRIES), which was tested.', ms, cached };
+-  // Round 2, item 8: the three groups' openings are warmed too; then, after a request with a tool round in the
+-  // calendar group, whether each of the four is still reused (a group not reused only reads its opening again: slower,
+-  // not a problem).
++  // Round 2, item 8: the joined group's opening is warmed too; then, after a request with a tool round (calendar
++  // requests have all the tools), whether each opening is still reused (one not reused only reads its opening again:
++  // slower, not a problem).
+   for (const g of GROUPS.filter((x) => x !== 'all')) await post(warmBody(model, name, g));
+-  await post({ ...liteBody(model, [ROUND(name)[0]], { transient_context: ROUND(name)[1].content }, 'calendar'), max_tokens: ROUND_TOKENS });
+-  await post({ ...liteBody(model, ROUND(name), {}, 'calendar'), max_tokens: ROUND_TOKENS });
++  await post({ ...liteBody(model, [ROUND(name)[0]], { transient_context: ROUND(name)[1].content }), max_tokens: ROUND_TOKENS });
++  await post({ ...liteBody(model, ROUND(name)), max_tokens: ROUND_TOKENS });
+   const groups = {};
+   for (const g of GROUPS) { const r = await post({ ...warmBody(model, name, g), transient_context: `(From the app, not said by ${name}. A last warm-up: answer with one word.)` }); groups[g] = cachedOf(r) >= REUSED_SHARE * promptOf(r) && promptOf(r) > 0; }
+   return { problem: '', ms: Math.round(clock() - t0), cached, groups };
+diff --git a/showcase/tauri/sidecar/test/lite.test.mjs b/showcase/tauri/sidecar/test/lite.test.mjs
+index b6ceb37..176df83 100644
+--- a/showcase/tauri/sidecar/test/lite.test.mjs
++++ b/showcase/tauri/sidecar/test/lite.test.mjs
+@@ -348,25 +348,26 @@ const state1 = liteState({ name: 'Office', now: NOW }), state2 = liteState({ nam
+   out = await req('anything for me then', 'Nothing is waiting, sir. Have a good evening.');
+   assert.deepEqual([out.by, out.reply], ['replaced', 'I can\'t see what is waiting from here. Say "anything waiting?" to hear it. Have a good evening.']);
+ }
+-// ---- round 2, item 8: the local tool groups, picked by code from his words; none or more than one: all
++// ---- round 2, item 8 (option (b), 2026-12-05): two openings, all and files-and-notes, picked by code from his words
+ {
+-  assert.deepEqual(GROUPS, ['all', 'calendar', 'notes', 'files']);
+-  assert.deepEqual(Object.values(LITE_GROUPS).flat().sort(), [...LITE_NAMES].sort(), 'every local tool in one group');
+-  for (const [said, g] of [['Move the budget review to Friday at 2.', 'calendar'], ['Do I have any to-dos due tomorrow?', 'calendar'], ['Search my notes for the antibody dilution.', 'notes'],
+-    ['Read segment.py.', 'files'], ['Where is the config file for the pipeline?', 'files'], ['Draw me a diagram of the water cycle.', 'all'], ['Open Safari.', 'all'],
+-    ['Make a note to book the room', 'all'], ['Read the file in my daily note', 'all'], ['Book a slot to read the notes', 'all']]) assert.equal(pickGroup(said), g, said);
+-  assert.deepEqual(groupTools('notes').map((t) => t.function.name), ['write_note', 'search_notes', 'read_note', 'read_daily']);
++  assert.deepEqual(GROUPS, ['all', 'filesNotes']);
++  assert.deepEqual(LITE_GROUPS.filesNotes, ['write_note', 'search_notes', 'read_note', 'read_daily', 'read_file', 'find_files', 'open']);
++  assert.deepEqual(LITE_NAMES.filter((n) => !LITE_GROUPS.filesNotes.includes(n)), ['remember_commitment', 'update_commitment', 'list_commitments', 'schedule_block', 'move_block', 'unschedule_block', 'show_day'], 'the calendar tools: in all only');
++  for (const [said, g] of [['Move the budget review to Friday at 2.', 'all'], ['Do I have any to-dos due tomorrow?', 'all'], ['Search my notes for the antibody dilution.', 'filesNotes'],
++    ['Read segment.py.', 'filesNotes'], ['Where is the config file for the pipeline?', 'filesNotes'], ['Draw me a diagram of the water cycle.', 'all'], ['Open Safari.', 'all'],
++    ['Make a note to book the room', 'all'], ['Read the file in my daily note', 'filesNotes'], ['Book a slot to read the notes', 'all']]) assert.equal(pickGroup(said), g, said);
++  assert.deepEqual(groupTools('filesNotes').map((t) => t.function.name), LITE_GROUPS.filesNotes);
+   assert.equal(groupTools('all'), LITE_TOOLS); assert.equal(groupTools('nonsense'), LITE_TOOLS);
+-  assert.deepEqual(liteBody('m', [], {}, 'files').tools.map((t) => t.function.name), ['read_file', 'find_files', 'open']);
++  assert.deepEqual(liteBody('m', [], {}, 'filesNotes').tools.length, 7);
+   assert.equal(liteBody('m', []).tools, LITE_TOOLS, 'no group: all, as before');
+   const bodies = [];
+   const chat = async (b) => { bodies.push(b); return { content: 'Here.', toolCalls: [], usage: null }; };
+   const run = async () => ({ ok: true, text: '' });
+   let o = await liteRequest({ chat, run, name: 'Office', model: 'm', said: 'Search my notes for the antibody dilution.', state: '' });
+-  assert.deepEqual([o.group, bodies.at(-1).tools.length], ['notes', 4]);
++  assert.deepEqual([o.group, bodies.at(-1).tools.length], ['filesNotes', 7]);
+   o = await liteRequest({ chat, run, name: 'Office', model: 'm', said: 'Search my notes for the antibody dilution.', state: '', groups: false });
+   assert.deepEqual([o.group, bodies.at(-1).tools.length], ['all', LITE_TOOLS.length]);
+-  assert.equal(JSON.stringify(warmBody('m', 'Office', 'notes').messages), JSON.stringify(warmBody('m', 'Office').messages), 'the same opening text');
++  assert.equal(JSON.stringify(warmBody('m', 'Office', 'filesNotes').messages), JSON.stringify(warmBody('m', 'Office').messages), 'the same opening text');
+ }
+ 
+ console.log('lite tests passed');
+diff --git a/showcase/tauri/sidecar/test/localserver.test.mjs b/showcase/tauri/sidecar/test/localserver.test.mjs
+index 3763f30..f45fa44 100644
+--- a/showcase/tauri/sidecar/test/localserver.test.mjs
++++ b/showcase/tauri/sidecar/test/localserver.test.mjs
+@@ -73,9 +73,10 @@ const good = [[1204, 0], [1212, 1176], [1210, 1190], [1258, 1209], [1205, 1190]]
+ let f = fake(good);
+ let r = await liveCheck({ ...f, model: 'gemma-4-e4b', name: 'Office' });
+ assert.equal(r.problem, ''); assert.deepEqual(r.cached, [1176, 1190]);
+-assert.equal(f.bodies.length, 14, 'five, then round 2, item 8\'s groups: three warmed, a tool round in the calendar group, the four checked');
+-assert.deepEqual(r.groups, { all: true, calendar: true, notes: true, files: true });
+-assert.deepEqual(f.bodies.slice(5, 8).map((b) => b.tools.map((t) => t.function.name).join(',')), ['remember_commitment,update_commitment,list_commitments,schedule_block,move_block,unschedule_block,show_day', 'write_note,search_notes,read_note,read_daily', 'read_file,find_files,open']);
++assert.equal(f.bodies.length, 10, 'five, then round 2, item 8\'s second opening: warmed, a tool round, the two checked');
++assert.deepEqual(r.groups, { all: true, filesNotes: true });
++assert.deepEqual(f.bodies[5].tools.map((t) => t.function.name), ['write_note', 'search_notes', 'read_note', 'read_daily', 'read_file', 'find_files', 'open']);
++assert.equal(f.bodies[6].tools.length, 14, 'the tool round with all the tools, as a calendar request has');
+ assert.equal(JSON.stringify(f.bodies[5].messages), JSON.stringify(f.bodies[0].messages), 'the same opening, only the tools differ');
+ assert.equal(JSON.stringify(f.bodies[0].messages), JSON.stringify(f.bodies[4].messages), 'the same opening each time');
+ assert.ok(f.bodies[2].transient_context && f.bodies[3].messages.some((m) => m.role === 'tool'), 'a request as the app makes one, then its tool round');

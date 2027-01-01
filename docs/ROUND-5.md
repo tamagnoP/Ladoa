@@ -1,5 +1,9 @@
 # Round 5: tidy the app, give it its name, and a lean, clean install
 
+> **Since 2026-12-31** the work is in `tamagnoP/Ladoa`, on branches made from `main` (`CLAUDE.md`, "Git"). Everything is built on the Mac mini; the MacBook Air only installs,
+> from `INSTALL.md`, and that install is T6. Where this file names `round-2`, `mini`, `origin/round-2` or the Air as a place to build, read it as history. The tag `roamies-original`
+> is gone since 2027-01-01: the original is credited in `CREDITS.md`.
+
 Written 2026-12-20. This file is the queue for the MacBook Air. It lives in the repository at `docs/ROUND-5.md` on `round-2`.
 
 The owner sends one line each time: **"Read docs/ROUND-5.md and do the next open step."**

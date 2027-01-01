@@ -1,5 +1,8 @@
 # Tests by hand
 
+> **Archived 2026-12-31.** The checks by hand of rounds 1 to 3. Not kept up to date. It calls the app Roamies where it was written before the name changed; commit hashes in it are the old
+> ones (`commit-map.txt`).
+
 The checks the owner runs by hand, one test session per group of features. Each feature on `next` has its entry
 here, written on its branch with the feature itself: the checks in order, and what should be seen. When the owner
 says a session has passed, `next` is merged into `local-only` (see "Git" in `CLAUDE.md`).
@@ -972,7 +975,7 @@ Before you start, make a copy of `~/.gg/sidekick/memory.json` if you want one of
    fact moves to the box with "set aside when you asked to forget it".
 9. **Forget, asked.** Say "my sister moved, I think": if Jarvis wants to forget that fact, a bubble asks "Forget "…"?"
    with Forget it and Keep it. Keep it: it stays.
-10. **Your name.** Add `"ownerName": "the owner"` (or your name) to settings.json and restart: Jarvis calls you by it
+10. **Your name.** Add `"ownerName": "Sam"` (or your name) to settings.json and restart: Jarvis calls you by it
     when he names you; the facts on the page still read "Sir …".
 11. **Open items.** If an open item was about testing, Mission Control → Memory shows it with "about testing: not
     handed over, asked about at the evening review". At the evening review: "Keep it open?". Keep it: the note goes.

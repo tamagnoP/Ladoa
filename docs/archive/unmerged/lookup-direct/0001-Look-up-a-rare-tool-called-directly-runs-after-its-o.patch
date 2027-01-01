@@ -1,0 +1,190 @@
+From 82e355f3b511b058f5464e44d21970bcbcdab90d Mon Sep 17 00:00:00 2001
+From: tamagnoP <122553990+tamagnoP@users.noreply.github.com>
+Date: Fri, 4 Dec 2026 11:19:38 +0000
+Subject: [PATCH] Look-up: a rare tool called directly runs after its own
+ check, or gets what more_tools gives (API route; the claude program never
+ passes such a call on)
+
+---
+ LOCAL-ONLY.md                                 |  6 +++-
+ showcase/tauri/sidecar/lookup.mjs             | 29 ++++++++++++++++++-
+ showcase/tauri/sidecar/sidekick.mjs           |  3 +-
+ .../tauri/sidecar/test/lookup-run.test.mjs    | 26 ++++++++++++++++-
+ showcase/tauri/sidecar/test/lookup.test.mjs   | 15 +++++++++-
+ 5 files changed, 74 insertions(+), 5 deletions(-)
+
+diff --git a/LOCAL-ONLY.md b/LOCAL-ONLY.md
+index 961086b..5792bb9 100644
+--- a/LOCAL-ONLY.md
++++ b/LOCAL-ONLY.md
+@@ -1658,7 +1658,11 @@ and the conversation so far. Two things keep that from growing without end.
+   day's turn). `draw` is outside the default core (the owner, 2026-12-01): a drawing costs one more call to look it up
+   the first time in a conversation. Without `web_search` in `tools.core`, web search is off. `tools.core` doesn't
+   protect anything: a name that isn't a tool's gives the start-up notice and the default list. The local route is
+-  unchanged (its own 14 tools). (`lookup.mjs`)
++  unchanged (its own 14 tools). (`lookup.mjs`) A tool outside the core set that the model calls by its own name (the
++  owner, 2026-12-04): signed in with an API key, it runs, as `use_tool` would, when its arguments pass its own check,
++  and otherwise the model gets its description and arguments, as `more_tools` would give them; nothing runs. Either
++  way one call is saved, and the tools sent don't change. Signed in with Claude, the claude program answers such a call
++  itself ("No such tool available") and never passes it on, so there the look-up works as before.
+ - **One description per tool** (round 2, item 3; the owner, 2026-12-03, 2c). Every tool's description comes from the
+   catalogue (`catalogue.json`, `describe.mjs`), so a tool is never described one way to one model and another way to
+   the next: its full form for Claude's route (and any route that sends the tools' whole schemas), its short form for
+diff --git a/showcase/tauri/sidecar/lookup.mjs b/showcase/tauri/sidecar/lookup.mjs
+index d8ffa29..fe653a7 100644
+--- a/showcase/tauri/sidecar/lookup.mjs
++++ b/showcase/tauri/sidecar/lookup.mjs
+@@ -5,6 +5,10 @@
+ // ending all wrap it already) after the same argument check (its zod schema). The sidecar shows, logs and counts the
+ // call under the inner tool's name (innerCall), so the claims check, onecall.mjs and the catalogue's counts see
+ // show_matrix, never use_tool. The split is made once per conversation, so the tool list never changes during one.
++// A rare tool called directly (the owner, 2026-12-04): run, as use_tool would, when its arguments pass its own check;
++// otherwise answered with its description and arguments, as more_tools would. Either way one call is saved. Only the
++// API route can do it (gg-agent's resolveTool): the claude program answers a call to a tool it wasn't given itself
++// ("No such tool available") and never passes it on, to the tool bridge or to canUseTool.
+ import { ZodError, prettifyError, z } from 'zod';
+ import { fullOf } from './describe.mjs';
+ import { stripNulls } from './lean.mjs';
+@@ -33,7 +37,30 @@ export function moreTool(rare, does) {
+     execute: async ({ name }) => {
+       const t = rare.get(name);
+       if (!t) return `"${String(name).slice(0, 60)}" isn't one of them. ${rare.size ? `They are: ${[...rare.keys()].join(', ')}.` : ''} A tool in your own list is called directly.`;
+-      return `${t.name}: ${t.description ?? ''}\nArguments (JSON schema): ${JSON.stringify(schemaOf(t))}\nCall it with ${USE}: name "${t.name}", args as above.`;
++      return aboutRare(t);
++    },
++  };
++}
++
++const aboutRare = (t) => `${t.name}: ${t.description ?? ''}\nArguments (JSON schema): ${JSON.stringify(schemaOf(t))}\nCall it with ${USE}: name "${t.name}", args as above.`;
++
++/** A rare tool the model called by its own name, for gg-agent's resolveTool (never added to the tools sent, so the
++ *  list stays the same): it runs the tool after its own check, or answers with what more_tools gives, as an error
++ *  (nothing ran). mask: the masking of what goes back (feature 34). undefined for a name that isn't a rare tool. */
++export function directTool(rare, name, mask = (x) => x) {
++  const t = rare?.get(name);
++  if (!t) return undefined;
++  return {
++    ...t,
++    parameters: z.unknown(),
++    rawInputSchema: undefined,
++    execute: async (args, ctx, ...rest) => {
++      let parsed;
++      try { parsed = t.parameters.parse(args ?? {}); } catch (e) {
++        if (e instanceof ZodError) throw new Error(mask(`Not run: ${name} isn't in your list, and its arguments didn't pass its check:\n${prettifyError(e)}\n${aboutRare(t)}`));
++        throw e;
++      }
++      return t.execute(parsed, ctx, ...rest);
+     },
+   };
+ }
+diff --git a/showcase/tauri/sidecar/sidekick.mjs b/showcase/tauri/sidecar/sidekick.mjs
+index c3006a0..0d40c0c 100644
+--- a/showcase/tauri/sidecar/sidekick.mjs
++++ b/showcase/tauri/sidecar/sidekick.mjs
+@@ -57,7 +57,7 @@ import { createTiming } from './timing.mjs'; // feature 23, stage 5: measuring,
+ import { createModelServer } from './modelserver.mjs'; // feature 23, stage 6: the local model server, started by Roamies
+ import { BACK_AGAIN, LOCAL_TAG, PRIVATE_OFF, PRIVATE_ON, PRIVATE_TAG, cantLocally, createAnnouncer, isNetworkError, privateAsk as privatePhrase, routeFor } from './route.mjs'; // feature 23, stage 4
+ import { SP, TOOLS as TOOLS_SETTING, readState, writeState } from './pi.mjs';
+-import { innerCall, splitTools } from './lookup.mjs'; // Local-only build (round 2, item 3): Claude's core set and the look-up
++import { directTool, innerCall, splitTools } from './lookup.mjs'; // Local-only build (round 2, item 3): Claude's core set and the look-up
+ import { WEB_OFF, assignNumbers, cleanMask, createMasker, isWebAsk, maskMessage, textKey, unmaskMessage } from './mask.mjs'; // Local-only build (feature 34): masking
+ import { createFlow } from './flow.mjs'; // Local-only build (feature 22): the exchange, the answer window, pending questions
+ import { REFUSED_GUIDE, REFUSED_MENU, STRICT, applied, appliedKeys, menuHad, spokenFor, undecided } from './switches.mjs'; // Local-only build (queue item 5): the switches that protect something, and the shortcuts, in settings.json
+@@ -1755,6 +1755,7 @@ function makeAgent(cc) {
+     cacheRetention: 'long',
+     promptCacheKey: session?.id ? `roamies-${session.id}` : undefined,
+     webSearch: !mk.active && split.webSearch, // feature 34: off while the masking list has words; round 2, item 3: and when web_search isn't in the core set
++    resolveTool: (name) => directTool(split.rare, name, maskOut), // the owner, 2026-12-04: a rare tool called directly saves the look-up's call
+     resolveCredentials: async () => {
+       const c = await credsFor();
+       return { apiKey: c.accessToken };
+diff --git a/showcase/tauri/sidecar/test/lookup-run.test.mjs b/showcase/tauri/sidecar/test/lookup-run.test.mjs
+index f0ab0ca..282c8d4 100644
+--- a/showcase/tauri/sidecar/test/lookup-run.test.mjs
++++ b/showcase/tauri/sidecar/test/lookup-run.test.mjs
+@@ -6,6 +6,8 @@
+ //   - tools.core changed mid-conversation: the conversation keeps its list; the next fresh one takes the new one.
+ //   - A to-do's exact title where its id is expected (the owner's 2b): taken when one open to-do has it; two with it,
+ //     or a private one on Claude's route: the tool's own error, as before.
++//   - A rare tool called directly (the owner, 2026-12-04): run when its arguments pass, one model call fewer; otherwise
++//     its description and arguments come back and nothing runs; the tools sent stay the same.
+ import assert from 'node:assert/strict';
+ import { execFileSync, spawn } from 'node:child_process';
+ import fs from 'node:fs';
+@@ -34,12 +36,15 @@ async function standIn() {
+     if (/^show_pending: /.test(result)) return { tools: [['use_tool', { name: 'show_pending', args: {} }]] };
+     if (/^set_priority: /.test(result)) return { tools: [['use_tool', { name: 'set_priority', args: { id: 'c_grant' } }]] };
+     if (/Invalid arguments for tool `set_priority`/.test(result)) return { text: 'That didn\'t work.' };
++    if (/^Not run: set_priority /.test(result)) return { text: 'I need more.' };
+     if (parts.some((p) => p.type === 'tool_result')) return { text: 'There it is.' };
+     if (/questions are pending/.test(said)) return { tools: [['more_tools', { name: 'show_pending' }]] };
+     if (/grant urgent/.test(said)) return { tools: [['more_tools', { name: 'set_priority' }]] };
+     if (/done by title/.test(said)) return { tools: [['update_commitment', { id: 'the grant report', status: 'done' }]] };
+     if (/lab order done/.test(said)) return { tools: [['update_commitment', { id: 'Lab order', status: 'done' }]] };
+     if (/dentist done/.test(said)) return { tools: [['update_commitment', { id: 'Dentist', status: 'done' }]] };
++    if (/pending, called directly/.test(said)) return { tools: [['show_pending', {}]] };
++    if (/priority, called directly/.test(said)) return { tools: [['set_priority', {}]] };
+     if (/draw it directly/.test(said)) return { tools: [['use_tool', { name: 'open', args: { target: 'Safari' } }]] };
+     return { text: 'Noted.' };
+   };
+@@ -190,7 +195,26 @@ try {
+   assert.match(anthropic.bodies.at(-1), /No commitment with id Dentist/, 'a private to-do isn\'t matched on Claude\'s route');
+   assert.equal(mem().find((c) => c.id === 'c_dent').status, 'open');
+   assert.equal(count(await log.settled(), / todo_by_title /g), 1);
+-  assert.doesNotMatch(await log.settled(), /questions are|grant urgent|anything new|draw it|grant report|lab order|dentist/i, 'no words in the log');
++  // ---- a rare tool called directly: run, as use_tool would, without the look-up's call; wrong arguments: what
++  // more_tools gives, nothing run; the list sent unchanged
++  const listNow = toolsOf(anthropic.bodies.at(-1));
++  n = anthropic.bodies.length;
++  from = await typed('which are pending, called directly');
++  await waitFor((t) => done(t, 9), 20_000, 'the request');
++  assert.equal(anthropic.bodies.length - n, 1, 'one model call: the tool ran, and code worded the line');
++  await log.has(/ one_call \{"tool":"show_pending","ended":true\}/);
++  assert.equal(state().toolUse.show_pending.model, 2, 'counted as itself');
++  n = anthropic.bodies.length;
++  from = await typed('make the grant priority, called directly');
++  await waitFor((t) => done(t, 10), 20_000, 'the request');
++  assert.equal(anthropic.bodies.length - n, 2);
++  const back = JSON.parse(anthropic.bodies.at(-1)).messages.at(-1).content.find((p) => p.type === 'tool_result');
++  assert.equal(back.is_error, true);
++  assert.match(JSON.stringify(back.content), /Not run: set_priority isn't in your list[\s\S]*Arguments \(JSON schema\)[\s\S]*Call it with use_tool/);
++  await log.has(/ tool_error \{"turn":\d+,"id":"[^"]+","name":"set_priority",/);
++  assert.equal(mem().find((c) => c.id === 'c_lab1').urgent, undefined, 'nothing changed');
++  for (const b of anthropic.bodies.slice(n - 1)) assert.deepEqual(toolsOf(b), listNow, 'the tools sent, unchanged');
++  assert.doesNotMatch(await log.settled(), /questions are|grant urgent|anything new|draw it|grant report|lab order|dentist|directly/i, 'no words in the log');
+   console.log('the core set and the look-up, the sidecar run: passed');
+ } finally {
+   clearInterval(timer);
+diff --git a/showcase/tauri/sidecar/test/lookup.test.mjs b/showcase/tauri/sidecar/test/lookup.test.mjs
+index 38e3bd1..6078b2c 100644
+--- a/showcase/tauri/sidecar/test/lookup.test.mjs
++++ b/showcase/tauri/sidecar/test/lookup.test.mjs
+@@ -7,7 +7,7 @@ import path from 'node:path';
+ import { z } from 'zod';
+ import { ROWS, countDays, doesOf, reviewCore } from '../catalogue.mjs';
+ import { leanTools } from '../lean.mjs';
+-import { MORE, USE, innerCall, splitTools } from '../lookup.mjs';
++import { MORE, USE, directTool, innerCall, splitTools } from '../lookup.mjs';
+ import { LOOKUP_TOOLS, TOOLS, loadSettings } from '../pi.mjs';
+ 
+ const ran = [];
+@@ -45,6 +45,19 @@ await assert.rejects(use.execute({ name: 'open', args: { target: 'Safari' } }, {
+ await assert.rejects(use.execute({ name: 'use_tool', args: {} }, {}), /isn't a tool/, 'nor itself');
+ assert.equal(await use.execute(use.parameters.parse({ name: 'show_matrix', args: null }), {}), 'show_matrix done', 'no arguments');
+ assert.equal(ran.length, 2, 'nothing run when refused');
++// a rare tool called directly (the owner, 2026-12-04): run after its own check, as use_tool would; otherwise
++// what more_tools gives, masked, as an error, and nothing run; a core tool or an unknown name: not resolved
++const direct = directTool(rare, 'set_priority', (x) => x.replace(/set_priority/g, 'SP'));
++assert.equal(direct.name, 'set_priority'); assert.equal(direct.timeoutMs, 5000, 'its own timeout');
++assert.equal(await direct.execute(direct.parameters.parse({ id: 'k3f9', urgent: false }), { toolCallId: 'c2' }), 'set_priority done');
++assert.deepEqual(ran.at(-1), ['set_priority', { id: 'k3f9', urgent: false }, 'c2']);
++const before = ran.length;
++await assert.rejects(direct.execute(direct.parameters.parse({ id: 'k3f9' }), {}), (e) => /^Not run: SP isn't in your list, and its arguments didn't pass its check:[\s\S]*urgent[\s\S]*\nSP: SP, the tool\.\nArguments \(JSON schema\): \{"type":"object"[\s\S]*Call it with use_tool: name "SP"/.test(e.message));
++assert.equal(ran.length, before, 'nothing run');
++assert.equal(await directTool(rare, 'show_matrix').execute(undefined, {}), 'show_matrix done', 'no arguments');
++assert.equal(directTool(rare, 'open'), undefined, 'a core tool: sent already');
++assert.equal(directTool(rare, 'made_up'), undefined);
++assert.ok(!sent.some((t) => t.name === 'set_priority'), 'never added to the tools sent');
+ // shown, logged and counted as the inner tool
+ assert.deepEqual(innerCall(USE, { name: 'set_priority', args: { id: 'k3f9', urgent: true } }, rare), { name: 'set_priority', args: { id: 'k3f9', urgent: true }, via: USE });
+ assert.deepEqual(innerCall(USE, { name: 'open', args: {} }, rare), { name: USE, args: { name: 'open', args: {} } }, 'not a rare tool: as called');
