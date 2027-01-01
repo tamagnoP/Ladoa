@@ -30,7 +30,7 @@ The old build could miss a note's `private` mark in two cases: a header longer t
 note's text could have gone to Claude or Venice when a search or a read found it.
 
 This lists those notes. It reads your notes on this Mac only, prints names only, and changes nothing. If your vault isn't `~/Roamies/vault`, put its folder in
-the second line.
+the line that starts `v=`.
 
 ```sh
 python3 -c "
@@ -90,9 +90,12 @@ for d in sorted({str(pathlib.Path(x).expanduser()) for x in dirs}):
 **You should see** one line for each project. Under it:
 
 - **Nothing:** nothing is there.
+- **`(no git folder)` after the name:** the folder has no `.git`, or isn't there any more. Nothing to look at.
+- **`(a .git file: …)` after the name:** the project keeps its git folder elsewhere. Open the `.git` file in a text editor; it names the folder to look in.
 - **`HOOK …`:** a program git runs. Common ones that people or tools put there: `pre-commit`, `commit-msg`, `pre-push`, `post-checkout`, `post-merge` (husky,
   pre-commit, git-lfs). **Be wary of `post-index-change` and `reference-transaction`:** few tools use them, and the old build's git would have run them.
-- **`SETTING …`:** a line of the project's git settings that can start a program. `filter = lfs` and `git-lfs …` are git-lfs. `helper = …` is how git signs in.
+- **`SETTING …`:** a line of the project's git settings that can start a program. `[filter "lfs"]`, `filter = lfs` and `git-lfs …` are git-lfs.
+  `helper = …` is how git signs in.
 
 **If one isn't yours:** don't run `git` in that project. Open the file in a text editor, write down its name and what it says, and stop here.
 
@@ -128,8 +131,10 @@ Look first; install only what is missing.
 | Tauri's command line tool | `cargo tauri --version` | `tauri-cli 2.` and more | `cargo install tauri-cli --version 2.12.4 --locked` |
 | Python 3.12 | `/opt/homebrew/bin/python3.12 --version` | `Python 3.12.` and more | `brew install python@3.12` |
 
-- **Python:** 3.10 works too. One from Anaconda also works; step 12 says how to name it.
-- **Space:** about 5 GB for the build, 5.5 GB for the model files if they aren't there, and room for the Python packages (303 MB to download).
+- **Python:** 3.10 works too. One from Anaconda also works, and then nothing needs installing: `which -a python3.12 python3.10` lists the ones this Mac has.
+  Write the full path down (such as `/opt/homebrew/anaconda3/bin/python3.12`); step 12 asks for it.
+- **Space:** keep 5 GB free for the build (the repository's folder grows to 2 GB, and the Rust packages in `~/.cargo` come on top), 5.5 GB for the model
+  files if they aren't there, and 1.1 GB for the Python packages (303 MB to download).
 
 **Undo:** `brew uninstall` and the name; `cargo uninstall tauri-cli`.
 
@@ -178,6 +183,9 @@ printf 'Ladoa Local\n' > ~/Documents/Ladoa-repo/showcase/tauri/signing-identity
 
 **You should see** `added` and a number of packages. They come from registry.npmjs.org, each checked against the list in the repository.
 
+npm may add a line about a `vulnerability` and warnings about `install-scripts`. Leave them: don't run `npm audit fix` or `npm install-scripts approve`. Either
+would change the packages away from that list.
+
 **Undo:** drag `node_modules` in that folder, and the file `signing-identity`, to the Trash.
 
 ## 8. The build
@@ -190,7 +198,9 @@ cd ~/Documents/Ladoa-repo/showcase/tauri && TAURI_BUNDLES=app ./build.sh
 
 - `Signing with the local identity "Ladoa Local" (…)`, at the start.
 - Downloads: the Rust packages from crates.io, and Node from nodejs.org, checked against its published sum.
-- A window: codesign wants to use the key "Ladoa Local". Type your login password and press **Always Allow**, each time it asks.
+- Two warnings, both expected: `package.homepage is redundant`, and near the end `skipping app notarization`.
+- A window: codesign wants to use the key "Ladoa Local". Type your login password and press **Always Allow**, each time it asks. The build waits for it as
+  long as it takes. If the output stops at `Signing …` and no window shows, it is behind another window.
 - `Finished 1 bundle at:` and a path ending `Ladoa.app`.
 
 **Check:**
@@ -265,6 +275,8 @@ Then the move. Type `move` when it asks:
 **You should see** `Moved: ~/Roamies is ~/Ladoa now.`, with the backup's name, and a line about the Venice key. If a Keychain window asks about `roamies-hands` or
 `ladoa-hands`: your login password, **Allow**.
 
+Its last line says `Start Ladoa.` Not yet: step 12 comes first.
+
 If it lists settings to change, put each new value in place yourself, in a plain-text editor (`nano` and the file's path; Ctrl-O and Return save, Ctrl-X leaves).
 
 **Undo,** before step 12: `mv ~/Ladoa ~/Roamies`
@@ -303,8 +315,8 @@ Then the setup. Type `yes` for the list, and `yes` again for the download:
 - **`pi is running` or `Quit Ladoa first.`:** step 9.
 - **`The Python environment wasn't made: …`:** it took out what it had begun, and the rest is made. Run the same command again; it then names a path to put into two
   settings files yourself.
-- **Way B:** it changes no settings file of yours. To keep the Python your settings name, add `--no-python` to both commands. Otherwise put the path it names into
-  `kokoro.python` and `local.start.python` yourself.
+- **Way B:** it changes no settings file of yours. To keep the Python your settings name, add `--no-python` to both commands. Otherwise put the path it names,
+  whole, into `kokoro.python` in `~/Ladoa/settings/voice-and-persona.json` and `local.start.python` in `~/Ladoa/settings/models.json` yourself.
 
 **Undo:** way A: drag `~/Ladoa` to the Trash. Way B: only what `Made:` lists is new.
 
@@ -317,6 +329,8 @@ Only if step 12 said `missing`. Run each line it gave, with `~/Ladoa/python/bin/
 ```
 
 They come from huggingface.co: the local model (4.8 GB), its helper (0.2 GB) and the voice (0.4 GB).
+
+The voice's line has no `--revision`; that is right. `hf` may print hints (`hf update`, `hf skills add`). Leave them: an update would change a tested package.
 
 **You should see** a path at the end of each. Step 12's dry run now says `there` for all.
 
@@ -395,14 +409,21 @@ Ladoa never updates itself. Quit it, then:
 
 ```sh
 cd ~/Documents/Ladoa-repo && git pull --ff-only && git log -1 --oneline
-cd showcase/tauri/sidecar && npm ci && cd .. && TAURI_BUNDLES=app ./build.sh
-rm -rf /Applications/Ladoa.app && ditto src-tauri/target/release/bundle/macos/Ladoa.app /Applications/Ladoa.app
+cd ~/Documents/Ladoa-repo/showcase/tauri/sidecar && npm ci && cd .. && TAURI_BUNDLES=app ./build.sh
 ```
 
-**You should see** the new commit, then the same as in step 8. Run the last line only if the build finished. The permissions stay. Then run step 12's dry run: it
-says whether anything new is missing.
+**You should see** the new commit, then the same as in steps 7 and 8. The window about the key doesn't come again.
 
-**Undo:** `git -C ~/Documents/Ladoa-repo switch --detach` and the earlier commit, then the last two lines again. `git switch main` goes back.
+Only if it ended with `Finished 1 bundle at:`, put the new build in place:
+
+```sh
+rm -rf /Applications/Ladoa.app && ditto ~/Documents/Ladoa-repo/showcase/tauri/src-tauri/target/release/bundle/macos/Ladoa.app /Applications/Ladoa.app
+```
+
+**You should see** nothing. The permissions stay. Then run step 12's dry run: it says whether anything new is missing.
+
+**Undo:** `git -C ~/Documents/Ladoa-repo switch --detach` and the earlier commit, then the first box's second line and the second box again.
+`git -C ~/Documents/Ladoa-repo switch main` goes back.
 
 ## Taking Ladoa off
 
@@ -426,8 +447,9 @@ says whether anything new is missing.
 | The sign-in and the claude program | Your notes (the vault) and their earlier versions |
 | Conversations, records, the app's state | The memory and your to-dos |
 | The Python environment, the defaults, the diagnostics files | Your settings |
-| pi's records and waiting questions | pi's workspace |
-| The Venice key, the window's storage, the four permissions | `~/Ladoa` itself, which holds these |
+| pi's records, waiting questions and private-mode folder | pi's workspace |
+| The Venice key, the window's storage and cache, the four permissions | `~/Ladoa` itself, which holds these |
+| Ladoa's folders in the system's temporary folder | |
 
 - **Never touched:** the model files in `~/.cache/huggingface/hub`, your projects and their undo snapshots, `~/.pi`, `~/.gg`, Super Productivity.
 - **To delete everything,** drag `~/Ladoa` to the Trash afterwards. That includes your notes.
@@ -441,6 +463,9 @@ Before step 19 only.
 2. `mv ~/Ladoa ~/Ladoa-tried`
 3. **Way A:** `mv ~/Roamies-before-Ladoa ~/Roamies`. **Way B:** `cd ~ && tar -xpf` and the backup's name (`~/Ladoa-move-backup-….tar`).
 4. Open Roamies, and turn its Open at Login on again.
+
+The old folder comes back as it was on the day of step 11. Notes written since then, and your settings as Ladoa had them, are in `~/Ladoa-tried`: copy across by
+hand what you want.
 
 ## What to write down
 
