@@ -143,7 +143,7 @@ export async function move({ home = os.homedir(), dryRun = false, ask = askLine,
   if (plan.values.length) { say('Settings that name ~/Roamies, to change yourself (Ladoa refuses them until then):'); for (const v of plan.values) say(`  settings/${v.file}: ${v.where}: ${v.was}  →  ${v.now}`); }
   say('Left for you to take off when Ladoa works (nothing here does it):');
   for (const l of plan.leftovers) say(`  ${l}`);
-  say(`Start Ladoa.${plan.vault ? ' If the vault is open in Obsidian, open ~/Ladoa/vault there once.' : ''}`);
+  say(`Now run the setup.${plan.vault ? ' If the vault is open in Obsidian, open ~/Ladoa/vault there once.' : ''}`);
   return 0;
 }
 
