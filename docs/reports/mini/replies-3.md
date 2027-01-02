@@ -92,8 +92,8 @@ that too (R3). The three old runs still count 20 with it.
 
 - `~/Ladoa-T5-tools/t5.py` does it in one go: the backup refreshed, the rewrite, every check and `npm test`. It pushes nothing.
   The list of checks is `CHECKS.md` beside it.
-- Before `~/Ladoa-T5-rewrite` was deleted, the script was tried on the backup as it stood. It gave the same result, `baf7c49`, and
-  every check passed.
+- Before `~/Ladoa-T5-rewrite` was deleted, the script was tried on the backup as it stood. It gave the same result, `ffa8816` in today's
+  history, and every check passed.
 - `~/Ladoa-T5-backup` is unchanged. It is refreshed when he says he is ready.
 
 ## 6. Checks
