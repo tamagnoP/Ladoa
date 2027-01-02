@@ -680,3 +680,34 @@ differently. Read this file at the start of each feature (CLAUDE.md, "How to wor
 - **What went wrong:** pull requests 12 and 13 were merged on GitHub, which put the profile's name on the two commits and GitHub's own address and signature
   beside it. The rewrite for the new repository needed an exception for them.
 - **Do differently:** `git merge --no-ff` on this Mac, then push; never the website's button or `gh pr merge`. Always so in the new repository.
+
+## A number in a plan that was remembered, not read (the island, 2027-01-02)
+
+- **What went wrong:** the plan said the overlay's window is at level 3. Read back from the running build it is 5.
+- **Why:** I wrote the level an always-on-top window usually has, from memory, before anything was built that could be asked.
+- **Do differently:** a plan gives a number only when it was read from the code or from a run; otherwise it says "as today, to be read back".
+
+## A new place for a bubble, drawn on the old canvas (the island, 2027-01-02)
+
+- **What went wrong:** the first build hung the reply at the top of the screen on the page's one canvas, which covers everything drawn: with the orb at its
+  home, a reply made it two thirds of the screen, redrawn every frame. Every test passed.
+- **Why:** I tested where the bubble was and what it took, not what the page had to paint for it. `core.js` says why the canvas is kept small, and I had read it.
+- **Do differently:** when something is drawn far from the body, measure the canvas's patch (`Ladoa.hitBox()`) before and after, in the same test.
+
+## My own build took the front of the screen (the island, 2027-01-02)
+
+- **What went wrong:** each time I started my debug build to look at the window, macOS made it the frontmost app for the half minute it ran, four times. The
+  first run was wasted as well: the line that looked for its process found none, so nothing was read.
+- **Why:** a build started from a terminal is activated when it launches, whatever its windows do. I had thought only of the overlay's window, which never
+  took the keyboard. And I looked for the process by a path it wasn't started with.
+- **Do differently:** before a run on the owner's screen, say what it will take from him and for how long, keep the process id from the start (`$!`), and try
+  the reading on a process that is already there first.
+
+## The count of the run tests, a second time (the island, 2027-01-02)
+
+- **What went wrong:** the one `test:all` allowed at the end stopped after a minute: `runlog.test.mjs` counts the run tests, and I had added one. It had to be
+  started again.
+- **Why:** the lesson of 2026-12-26 says to search for counts of what was added. I read it at the start, and added the run test hours later without looking.
+- **Do differently:** on adding a test file, search the tests for its kind's count (`-run.test.mjs`, `readdirSync`) in the same minute, and run `npm test`
+  before the long run, not as its first part.
+
