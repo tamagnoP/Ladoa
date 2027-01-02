@@ -209,6 +209,30 @@
     // while the frame loop is stopped), a change of the home spot puts it there at once instead of letting it glide. was: what the home spot was last worked out from, and where.
     const den = { on: false, at: 'bottom-left', r: 0, away: false, intro: false, dismissed: false, gone: 0, calm: 0, look: [0, 0], was: false, quiet: false, hold: 3, holdUntil: -1, spotWas: null };
     const homing = () => den.on && !!R.homeSpot && k.userForm !== 'cursor';
+    // The island (the owner, 2027-01-02; home.js): with the "overlay.place" setting at "notch" the bubbles and the
+    // task tag hang under the screen's notch, or at its top centre, instead of beside the body. What they show,
+    // when they open and close, and what takes a press are as beside the body. Not the first-run hello, which
+    // points at the menu bar's icon.
+    const isle = () => R.place === 'notch' && !!R.islandSpot && !den.intro;
+    const isleAt = () => R.islandSpot(R.notch ?? null, bounds(), W);
+    const ISLE = R.placeFacts?.island ?? { gap: 8, radius: 14 };
+    // The island's outline: square above where it hangs from a notch, rounded everywhere else. line: what of it
+    // is drawn as the panel's thin line: all of it, or, under a notch, all but the edge that joins the notch.
+    const islePath = (f, notch) => {
+      const r = Math.max(0, Math.min(ISLE.radius, f.w / 2, f.h / 2)), x0 = f.x, y0 = f.y, x1 = f.x + f.w, y1 = f.y + f.h, Q = Math.PI / 2;
+      const around = (p) => { p.lineTo(x1, y1 - r); p.arc(x1 - r, y1 - r, r, 0, Q); p.lineTo(x0 + r, y1); p.arc(x0 + r, y1 - r, r, Q, Q * 2); };
+      const path = new Path2D();
+      if (notch) { path.moveTo(x0, y0); path.lineTo(x1, y0); } else { path.moveTo(x0 + r, y0); path.lineTo(x1 - r, y0); path.arc(x1 - r, y0 + r, r, -Q, 0); }
+      around(path);
+      if (notch) path.lineTo(x0, y0); else { path.lineTo(x0, y0 + r); path.arc(x0 + r, y0 + r, r, Q * 2, Q * 3); }
+      path.closePath();
+      if (!notch) return { path };
+      const line = new Path2D();
+      line.moveTo(x1 - 0.5, y0); around(line); line.lineTo(x0 + 0.5, y0);
+      return { path, line };
+    };
+    // The task tag's top edge on the island, eased so it slides up when the bubble above it closes.
+    let isleTagY = null;
     // Local-only build (feature 24, fix 6): each change of the home spot is measured with its cause (measure.js).
     const homeSpot = () => {
       const r = den.r || k.R, o = R.origin ?? { x: 0, y: 0 }, at = typeof den.at === 'string' ? den.at : `${den.at?.x},${den.at?.y}`;
@@ -513,6 +537,7 @@
         b = make(kind);
         const tip = tipPoint();
         b.x.x = tip.x - k.P * 4; b.y.x = tip.y - k.P * 6; b.tail.x.x = tip.x; b.tail.y.x = tip.y;
+        if (isle()) { const at = isleAt(); b.side = 'island'; b.isle = at; b.x.x = at.x - b.w.x / 2; b.y.x = at.y; b.tail.x.x = at.x; b.tail.y.x = at.y; }
       }
       b.mood = opts.mood ?? null;
       b.tag = opts.tag ? String(opts.tag).slice(0, 30) : null; // feature 23: the local model's tag
@@ -599,59 +624,70 @@
       spring(bb.scroll, bb.scrollTarget, bb.input ? 300 : 120, bb.input ? 34 : 18, dt);
       bb.overflow = bb.lines.length > inner.rows;
       bb.rows = inner.rows; bb.cols = inner.cols;
-      // Placement: above the head, else below, else beside; always fully inside the visible screen.
-      // The thinking tag sits where the reply will open, so it turns into the reply without moving.
-      const S = bounds(), edge = P * 2 + 4, gap = k.R * 0.5 + P * 2;
-      const w = bb.w.x, h = bb.h.x, L0 = S.l + edge, T0 = S.t + edge, R0 = S.r - edge, B0 = S.b - edge;
-      // The text holds still to be read: the body's small drifts while it idles and talks don't move the bubble
-      // (each one jumped the text a whole cell). It moves once the body really has, or rides with it while it's
-      // carried along with the cursor.
-      if (bb.ax == null || m.drive || Math.hypot(m.x - bb.ax, m.y - bb.ay) > k.R * 0.6) { bb.ax = m.x; bb.ay = m.y; }
-      const ax = bb.ax, ay = bb.ay;
-      const skew = clamp((ax - W / 2) * -0.15, -w * 0.3, w * 0.3);
-      const place = {
-        above: { x: ax - w / 2 + skew, y: ay - k.R * 1.1 - gap - h },
-        below: { x: ax - w / 2 + skew, y: ay + k.R * 1.1 + gap },
-        // Beside it, the top stays put level with its head and the bubble grows down: centred on it, every new
-        // line pushed the whole bubble (and what you're reading) up by half a line.
-        right: { x: ax + k.R * 1.2 + gap, y: ay - k.R * 0.95 },
-        left: { x: ax - k.R * 1.2 - gap - w, y: ay - k.R * 0.95 },
-      };
-      const fits = (sd, slack = 0) => {
-        const c = place[sd];
-        return sd === 'above' || sd === 'below' ? c.y >= T0 - slack && c.y + h <= B0 + slack : c.x >= L0 - slack && c.x + w <= R0 + slack;
-      };
-      const roomRight = m.x < (S.l + S.r) / 2;
-      // Beside the cursor: open away from it first, so the bubble never covers what the cursor is on. Following,
-      // that's the side it keeps (fol.side), not where it is this instant: a fast flick can carry the cursor past
-      // it for a moment, which used to swing the bubble across and back.
-      const away = station.byCursor ? (m.drive && fol.keep ? (fol.side > 0 ? 'right' : 'left') : m.x >= station.byCursor[0] ? 'right' : 'left') : null;
-      const order = away ? [away, 'above', 'below', away === 'right' ? 'left' : 'right'] : ['above', 'below', roomRight ? 'right' : 'left', roomRight ? 'left' : 'right'];
-      // Keep the current side while it still fits, so the bubble doesn't flicker between sides; it changes only
-      // when it would run off the screen. Pushed off its first choice by an edge, it goes back once there's clear
-      // room again (not the moment it just fits, which flickered at the edge).
-      if (!bb.side || bb.order !== order[0] || !fits(bb.side, P * 2)) {
-        bb.order = order[0];
-        bb.side = order.find((sd) => fits(sd)) ?? (m.y - T0 > B0 - m.y ? 'above' : 'below');
-      } else if (bb.side !== order[0] && fits(order[0], -P * 6)) bb.side = order[0];
-      bb.below = bb.side === 'below';
-      const tgt = place[bb.side], maxX = Math.max(L0, R0 - w), maxY = Math.max(T0, B0 - h);
-      // Following the cursor: carry the bubble along with the body exactly, so it can't trail or wobble.
-      if (m.drive && bb.mx != null) {
-        const ddx = m.x - bb.mx, ddy = m.y - bb.my;
-        bb.x.x += ddx; bb.y.x += ddy; bb.tail.x.x += ddx; bb.tail.y.x += ddy;
+      // The island: hung where it belongs, centred, growing down; it never moves with the body.
+      if (isle()) {
+        const at = isleAt();
+        bb.side = 'island'; bb.below = false; bb.placed = true; bb.isle = at;
+        bb.x.x = R.islandLeft(at.x, bounds(), bb.w.x); bb.y.x = at.y; bb.x.v = bb.y.v = 0;
+        bb.tail.x.x = at.x; bb.tail.y.x = at.y; bb.tail.x.v = bb.tail.y.v = 0;
+        bb.ax = bb.mx = m.x; bb.ay = bb.my = m.y;
+      } else {
+        // The setting changed while it was open: placed again beside the body.
+        if (bb.side === 'island') { bb.side = null; bb.placed = false; }
+        // Placement: above the head, else below, else beside; always fully inside the visible screen.
+        // The thinking tag sits where the reply will open, so it turns into the reply without moving.
+        const S = bounds(), edge = P * 2 + 4, gap = k.R * 0.5 + P * 2;
+        const w = bb.w.x, h = bb.h.x, L0 = S.l + edge, T0 = S.t + edge, R0 = S.r - edge, B0 = S.b - edge;
+        // The text holds still to be read: the body's small drifts while it idles and talks don't move the bubble
+        // (each one jumped the text a whole cell). It moves once the body really has, or rides with it while it's
+        // carried along with the cursor.
+        if (bb.ax == null || m.drive || Math.hypot(m.x - bb.ax, m.y - bb.ay) > k.R * 0.6) { bb.ax = m.x; bb.ay = m.y; }
+        const ax = bb.ax, ay = bb.ay;
+        const skew = clamp((ax - W / 2) * -0.15, -w * 0.3, w * 0.3);
+        const place = {
+          above: { x: ax - w / 2 + skew, y: ay - k.R * 1.1 - gap - h },
+          below: { x: ax - w / 2 + skew, y: ay + k.R * 1.1 + gap },
+          // Beside it, the top stays put level with its head and the bubble grows down: centred on it, every new
+          // line pushed the whole bubble (and what you're reading) up by half a line.
+          right: { x: ax + k.R * 1.2 + gap, y: ay - k.R * 0.95 },
+          left: { x: ax - k.R * 1.2 - gap - w, y: ay - k.R * 0.95 },
+        };
+        const fits = (sd, slack = 0) => {
+          const c = place[sd];
+          return sd === 'above' || sd === 'below' ? c.y >= T0 - slack && c.y + h <= B0 + slack : c.x >= L0 - slack && c.x + w <= R0 + slack;
+        };
+        const roomRight = m.x < (S.l + S.r) / 2;
+        // Beside the cursor: open away from it first, so the bubble never covers what the cursor is on. Following,
+        // that's the side it keeps (fol.side), not where it is this instant: a fast flick can carry the cursor past
+        // it for a moment, which used to swing the bubble across and back.
+        const away = station.byCursor ? (m.drive && fol.keep ? (fol.side > 0 ? 'right' : 'left') : m.x >= station.byCursor[0] ? 'right' : 'left') : null;
+        const order = away ? [away, 'above', 'below', away === 'right' ? 'left' : 'right'] : ['above', 'below', roomRight ? 'right' : 'left', roomRight ? 'left' : 'right'];
+        // Keep the current side while it still fits, so the bubble doesn't flicker between sides; it changes only
+        // when it would run off the screen. Pushed off its first choice by an edge, it goes back once there's clear
+        // room again (not the moment it just fits, which flickered at the edge).
+        if (!bb.side || bb.order !== order[0] || !fits(bb.side, P * 2)) {
+          bb.order = order[0];
+          bb.side = order.find((sd) => fits(sd)) ?? (m.y - T0 > B0 - m.y ? 'above' : 'below');
+        } else if (bb.side !== order[0] && fits(order[0], -P * 6)) bb.side = order[0];
+        bb.below = bb.side === 'below';
+        const tgt = place[bb.side], maxX = Math.max(L0, R0 - w), maxY = Math.max(T0, B0 - h);
+        // Following the cursor: carry the bubble along with the body exactly, so it can't trail or wobble.
+        if (m.drive && bb.mx != null) {
+          const ddx = m.x - bb.mx, ddy = m.y - bb.my;
+          bb.x.x += ddx; bb.y.x += ddy; bb.tail.x.x += ddx; bb.tail.y.x += ddy;
+        }
+        bb.mx = m.x; bb.my = m.y;
+        // It opens where it belongs (its pop-in is the entrance), rather than sliding there and overshooting.
+        if (!bb.placed) { bb.placed = true; bb.x.x = clamp(tgt.x, L0, maxX); bb.y.x = clamp(tgt.y, T0, maxY); bb.x.v = bb.y.v = 0; }
+        spring(bb.x, clamp(tgt.x, L0, maxX), 70, 17, dt); spring(bb.y, clamp(tgt.y, T0, maxY), 70, 17, dt);
+        // Hard clamp after the spring: lag or overshoot must never push it past the edge.
+        bb.x.x = clamp(bb.x.x, L0, maxX); bb.y.x = clamp(bb.y.x, T0, maxY);
+        const beside = bb.side === 'left' || bb.side === 'right';
+        const tip = beside
+          ? { x: m.x + (bb.side === 'right' ? 1 : -1) * k.R * 0.92, y: m.y - k.R * 0.25 }
+          : { x: m.x + clamp((bb.x.x + w / 2 - m.x) * 0.25, -k.R * 0.4, k.R * 0.4), y: bb.below ? m.y + k.R * 0.95 : m.y - k.R * 0.98 };
+        spring(bb.tail.x, tip.x, 90, 9, dt); spring(bb.tail.y, tip.y, 90, 9, dt);
       }
-      bb.mx = m.x; bb.my = m.y;
-      // It opens where it belongs (its pop-in is the entrance), rather than sliding there and overshooting.
-      if (!bb.placed) { bb.placed = true; bb.x.x = clamp(tgt.x, L0, maxX); bb.y.x = clamp(tgt.y, T0, maxY); bb.x.v = bb.y.v = 0; }
-      spring(bb.x, clamp(tgt.x, L0, maxX), 70, 17, dt); spring(bb.y, clamp(tgt.y, T0, maxY), 70, 17, dt);
-      // Hard clamp after the spring: lag or overshoot must never push it past the edge.
-      bb.x.x = clamp(bb.x.x, L0, maxX); bb.y.x = clamp(bb.y.x, T0, maxY);
-      const beside = bb.side === 'left' || bb.side === 'right';
-      const tip = beside
-        ? { x: m.x + (bb.side === 'right' ? 1 : -1) * k.R * 0.92, y: m.y - k.R * 0.25 }
-        : { x: m.x + clamp((bb.x.x + w / 2 - m.x) * 0.25, -k.R * 0.4, k.R * 0.4), y: bb.below ? m.y + k.R * 0.95 : m.y - k.R * 0.98 };
-      spring(bb.tail.x, tip.x, 90, 9, dt); spring(bb.tail.y, tip.y, 90, 9, dt);
       bb.trail = clamp(bb.trail + dt * (bb.kind === 'thought' ? 3 : -4), 0, 1);
       // lifetime
       if (bb.closing) { bb.closing += dt; return; }
@@ -666,7 +702,9 @@
     // ---- bubbles: the instrument's panel beside the orb (or, thinking, two little squares up from it) ----
     // The frame as drawn this instant: it pops in and out around the point its tail comes from.
     const bubbleBox = (bb) => {
-      const pop = clamp(bb.pop.x, 0, 1.08), beside = bb.side === 'left' || bb.side === 'right';
+      const pop = clamp(bb.pop.x, 0, 1.08), beside = bb.side === 'left' || bb.side === 'right', hung = bb.side === 'island';
+      // The island drops from its top edge, as wide as it is.
+      if (hung) return { x: bb.x.x, y: bb.y.x, w: bb.w.x, h: bb.h.x * Math.min(pop, 1) };
       const ax = beside ? (bb.side === 'right' ? bb.x.x : bb.x.x + bb.w.x) : bb.tail.x.x;
       const ay = beside ? clamp(bb.tail.y.x, bb.y.x, bb.y.x + bb.h.x) : bb.below ? bb.y.x : bb.y.x + bb.h.x;
       const X = (v) => ax + (v - ax) * pop, Y = (v) => ay + (v - ay) * pop, x = X(bb.x.x), y = Y(bb.y.x);
@@ -681,7 +719,8 @@
       const speechTail = 1 - bb.cloud.x;
       ctx.save();
       ctx.globalAlpha *= fade;
-      if (bb.cloud.x > 0.05) {
+      const hung = bb.side === 'island' && !!bb.isle;
+      if (bb.cloud.x > 0.05 && !hung) {
         const base = across ? [clamp(tip[0], f.x + 12, f.x + f.w - 12), side === 'top' ? f.y : f.y + f.h] : [side === 'left' ? f.x : f.x + f.w, clamp(tip[1], f.y + 8, f.y + f.h - 8)];
         [[0.32, 8], [0.7, 5]].forEach(([u, sz], i) => {
           if (bb.trail < i * 0.3) return;
@@ -690,13 +729,14 @@
         });
       }
       const tail = speechTail > 0.05 ? { side, at: across ? tip[0] : tip[1], to: tip, w: 14 * speechTail } : null;
-      G.chrome(ctx, f.x, f.y, f.w, f.h, { tail });
+      G.chrome(ctx, f.x, f.y, f.w, f.h, hung ? islePath(f, bb.isle.notch) : { tail });
       // A light running along the top edge while words arrive or it waits for typing.
       const streaming = bb.kind !== 'thought' && (bb.shown < bb.text.length || (bb.input?.focused && !bb.input.processing && !bb.closing));
       if (streaming && f.w > 40) {
-        const run = f.w - 32, u = pen.reduced ? 0.4 : (now * 0.8) % 1;
+        const inset = hung && !bb.isle.notch ? ISLE.radius + 2 : 8; // clear of the island's rounded corners
+        const run = f.w - 16 - inset * 2, u = pen.reduced ? 0.4 : (now * 0.8) % 1;
         ctx.save(); ctx.shadowColor = G.rgba(G.ACC, 0.8); ctx.shadowBlur = 6; ctx.fillStyle = G.HOT;
-        ctx.fillRect(f.x + 8 + run * u, f.y - 0.25, 16, 1.5); ctx.restore();
+        ctx.fillRect(f.x + inset + run * u, f.y - 0.25, 16, 1.5); ctx.restore();
       }
       // Thinking: three small squares, one lit at a time; before the words when there are any.
       if (bb.kind === 'thought' && bb.cloud.x > 0.3) {
@@ -856,9 +896,12 @@
       if (G.textW(thing, TAG_THING) > room) { while (thing.length > 1 && G.textW(`${thing}…`, TAG_THING) > room) thing = thing.slice(0, -1); thing = `${thing.trimEnd()}…`; }
       return (st.words = { verb, thing });
     };
+    const isleTagTop = () => { const at = isleAt(); return b ? b.y.x + b.h.x + ISLE.gap : at.y + (at.notch ? ISLE.gap : 0); };
     const tagBox = (st) => {
       const { verb, thing } = tagWords(st), S = bounds(), below = !b || b.side !== 'below';
       const w = Math.round(36 + (verb ? G.textW(verb, TAG_VERB) + 7 : 0) + G.textW(thing, TAG_THING) + 14);
+      // The island: under the bubble hung there, or where the bubble would hang.
+      if (isle()) return { w, h: TAG_H, x: R.islandLeft(isleAt().x, S, w), y: isleTagY ?? isleTagTop() };
       const y = below ? m.y + k.R * 1.32 : m.y - k.R * 1.5 - TAG_H;
       return { w, h: TAG_H, x: clamp(m.x - w / 2, S.l + 8, Math.max(S.l + 8, S.r - w - 8)), y: clamp(y, S.t + 8, Math.max(S.t + 8, S.b - TAG_H - 8)) };
     };
@@ -1332,6 +1375,7 @@
           if (b?.input?.listen && !tool) { face.lookX = R.damp(face.lookX, 0.25, 6, dt); face.lookY = R.damp(face.lookY, 0.05, 6, dt); }
           else if (b && (b.kind === 'thought' || b.input) && !tool) { face.lookX = R.damp(face.lookX, clamp((b.x.x + b.w.x / 2 - m.x) / 160, -0.9, 0.9), 6, dt); face.lookY = R.damp(face.lookY, b.below ? 0.8 : -0.85, 6, dt); }
         }
+        isleTagY = tool && isle() ? R.damp(isleTagY ?? isleTagTop(), isleTagTop(), 14, dt) : null;
         if (tool) {
           tool.age += dt;
           tool.def.update?.(tool, C, dt);
@@ -1359,14 +1403,23 @@
         if (!stage()) return null;
         let e = null;
         const add = (x0, y0, x1, y1) => { e = e ? [Math.min(e[0], x0), Math.min(e[1], y0), Math.max(e[2], x1), Math.max(e[3], y1)] : [x0, y0, x1, y1]; };
-        for (const bb of [b, ...dying]) if (bb) { add(bb.x.x - 8, bb.y.x - 8, bb.x.x + bb.w.x * 1.08 + 8, bb.y.x + bb.h.x * 1.08 + 8); add(bb.tail.x.x - 8, bb.tail.y.x - 8, bb.tail.x.x + 8, bb.tail.y.x + 8); }
-        if (tool) { const g = tagBox(tool); add(g.x, g.y - 10, g.x + g.w, g.y + g.h); }
+        for (const bb of [b, ...dying]) if (bb && bb.side !== 'island') { add(bb.x.x - 8, bb.y.x - 8, bb.x.x + bb.w.x * 1.08 + 8, bb.y.x + bb.h.x * 1.08 + 8); add(bb.tail.x.x - 8, bb.tail.y.x - 8, bb.tail.x.x + 8, bb.tail.y.x + 8); }
+        if (tool && !isle()) { const g = tagBox(tool); add(g.x, g.y - 10, g.x + g.w, g.y + g.h); }
+        return e;
+      },
+      // The island: the area of what hangs there (with room for its shadow), which has a patch of its own (core.js).
+      isleExtent: () => {
+        if (!stage()) return null;
+        let e = null;
+        const add = (g) => { const r = [g.x - 24, g.y - 12, g.x + g.w + 24, g.y + g.h + 28]; e = e ? [Math.min(e[0], r[0]), Math.min(e[1], r[1]), Math.max(e[2], r[2]), Math.max(e[3], r[3])] : r; };
+        for (const bb of [b, ...dying]) if (bb && bb.side === 'island') add({ x: bb.x.x, y: bb.y.x, w: bb.w.x, h: bb.h.x });
+        if (tool && isle()) add(tagBox(tool));
         return e;
       },
       // The body is drawn snapped to its grid cell while it follows (10-dither.js): bubbles riding with it move too.
       shift: (dx, dy) => {
         for (const bb of [b, ...dying]) {
-          if (!bb) continue;
+          if (!bb || bb.side === 'island') continue; // the island doesn't ride with the body
           bb.x.x += dx; bb.y.x += dy; bb.tail.x.x += dx; bb.tail.y.x += dy;
           if (bb.mx != null) { bb.mx += dx; bb.my += dy; }
           if (bb.ax != null) { bb.ax += dx; bb.ay += dy; }
@@ -1376,9 +1429,15 @@
       quiet: () => !b && !dying.length && !tool,
       over: (ctx, env) => {
         if (!stage()) return;
-        for (const bb of dying) { drawBubble(ctx, bb); drawText(ctx, env, bb); }
-        if (b) { drawBubble(ctx, b); drawText(ctx, env, b); }
-        if (tool) drawTag(ctx, tool);
+        for (const bb of dying) if (bb.side !== 'island') { drawBubble(ctx, bb); drawText(ctx, env, bb); }
+        if (b && b.side !== 'island') { drawBubble(ctx, b); drawText(ctx, env, b); }
+        if (tool && !isle()) drawTag(ctx, tool);
+      },
+      overIsle: (ctx, env) => {
+        if (!stage()) return;
+        for (const bb of dying) if (bb.side === 'island') { drawBubble(ctx, bb); drawText(ctx, env, bb); }
+        if (b && b.side === 'island') { drawBubble(ctx, b); drawText(ctx, env, b); }
+        if (tool && isle()) drawTag(ctx, tool);
       },
     };
     return self;

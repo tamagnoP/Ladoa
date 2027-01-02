@@ -24,7 +24,7 @@ export const ROOT_NAME = 'Ladoa';
 
 /** The 8 settings files and the settings each holds, by today's names (answer 3). Each setting is in one file. */
 export const SETTINGS_FILES = {
-  'voice-and-persona': ['persona', 'ownerName', 'closingReply', 'voice', 'voiceEngine', 'kokoro', 'speaking', 'speakNotices', 'orb', 'home'],
+  'voice-and-persona': ['persona', 'ownerName', 'closingReply', 'voice', 'voiceEngine', 'kokoro', 'speaking', 'speakNotices', 'orb', 'home', 'overlay'],
   listening: ['talkKeys', 'shortcuts', 'autoListenQuestions', 'muteWhileTalking', 'standDown', 'company'],
   day: ['calendar', 'routines', 'briefings', 'briefingWords', 'vault', 'dailyFolder', 'layingOut', 'welcomeBack', 'selfCheck'],
   privacy: ['masking', 'mask', 'neverLook', 'files', 'fileContents', 'findAnywhere', 'findDrives', 'findLeaveOut', 'allowActions', 'understanding', 'missionControl'],
@@ -36,7 +36,7 @@ export const SETTINGS_FILES = {
 };
 /** What each file covers, in a few words (Mission Control's Settings page). */
 export const FILE_ABOUT = {
-  'voice-and-persona': 'the persona, your name, the voice and how it speaks, the orb and its home spot',
+  'voice-and-persona': 'the persona, your name, the voice and how it speaks, the orb and its home spot, where its messages show',
   listening: 'talk keys and shortcuts, listening for answers, standing down, company',
   day: 'the calendar and working day, routines, briefings, the vault and the daily note, laying out, welcome back, the self-check',
   privacy: 'masking, never looked at, file reading, finding files, actions, learning wordings, Mission Control',

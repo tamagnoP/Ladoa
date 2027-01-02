@@ -367,6 +367,9 @@
           const sig = busyBubbles || animating ? NaN : hash(key);
           return { x0, y0, x1, y1, sig };
         },
+        // The island (agent.js, core.js): what hangs at the top of the screen, and its own patch.
+        isle() { return pres.state === 'hidden' ? null : plug?.isleExtent?.() ?? null; },
+        drawIsle(ctx, env) { if (pres.state !== 'hidden') plug?.overIsle?.(ctx, env); },
         draw(ctx, env) {
           if (pres.state === 'hidden') return;
           const s = stateNow(), sc = scaleNow(), D = (form === 'cursor' ? CURSOR_R * 2 : size) * sc;

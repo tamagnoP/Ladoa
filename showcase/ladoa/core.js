@@ -16,8 +16,10 @@
   R.unit = (env) => env.unit ?? Math.min(env.w, env.h);
   // Screen edges covered by the menu bar / Dock / taskbar, in CSS px. The desktop host keeps it current.
   R.safe = { top: 0, right: 0, bottom: 0, left: 0 };
-  R.setSafe = (s) => { for (const k of ['top', 'right', 'bottom', 'left']) R.safe[k] = Math.max(0, +s?.[k] || 0); R.origin = { x: +s?.ox || 0, y: +s?.oy || 0 }; };
+  // The island (home.js): with the edges comes this screen's notch, when it has one; null otherwise.
+  R.setSafe = (s) => { for (const k of ['top', 'right', 'bottom', 'left']) R.safe[k] = Math.max(0, +s?.[k] || 0); R.origin = { x: +s?.ox || 0, y: +s?.oy || 0 }; R.notch = R.notchOf?.(s?.notch) ?? null; };
   R.origin = { x: 0, y: 0 };
+  R.notch = null;
 
   // Damped 1D spring, used for squash/pop.
   class Spring {
@@ -239,9 +241,42 @@
       }
       return true;
     };
+    // The island (the owner, 2027-01-02; agent.js): what hangs at the top of the screen has a patch of its own, a
+    // second canvas made when first needed, so a reply there doesn't stretch the patch above from the body at its home
+    // to the top of the screen. It takes no pointer events itself: a press over it reaches the page, which asks the
+    // same hit tests as anywhere (below).
+    const isle = { canvas: null, ctx: null, w: 0, h: 0, x: 0, y: 0, roomy: 0 };
+    const placeIsle = (E, dt) => {
+      const x0 = E && clamp(Math.floor(E[0]), 0, W), y0 = E && clamp(Math.floor(E[1]), 0, H);
+      const x1 = E && clamp(Math.ceil(E[2]), 0, W), y1 = E && clamp(Math.ceil(E[3]), 0, H);
+      if (!E || x1 <= x0 || y1 <= y0) {
+        // Nothing hangs there: hide it and let go of its pixels.
+        if (isle.canvas && isle.canvas.style.visibility !== 'hidden') { isle.canvas.style.visibility = 'hidden'; isle.canvas.width = isle.canvas.height = 1; }
+        isle.w = isle.h = 0;
+        return false;
+      }
+      if (!isle.canvas) {
+        isle.canvas = document.createElement('canvas'); isle.ctx = isle.canvas.getContext('2d');
+        isle.canvas.setAttribute('aria-hidden', 'true');
+        Object.assign(isle.canvas.style, { position: 'fixed', left: '0px', top: '0px', transformOrigin: '0 0', willChange: 'transform', pointerEvents: 'none', visibility: 'hidden' });
+        document.body.appendChild(isle.canvas);
+      }
+      const w = x1 - x0, h = y1 - y0, fits = w <= isle.w && h <= isle.h;
+      isle.roomy = fits && (isle.w - w > 320 || isle.h - h > 320) ? isle.roomy + dt : 0;
+      if (!fits || isle.roomy > 1) {
+        isle.w = Math.min(W, Math.ceil((w + 32) / 64) * 64); isle.h = Math.min(H, Math.ceil((h + 32) / 64) * 64);
+        isle.canvas.width = Math.round(isle.w * dpr); isle.canvas.height = Math.round(isle.h * dpr);
+        isle.canvas.style.width = `${isle.w}px`; isle.canvas.style.height = `${isle.h}px`;
+        isle.canvas.style.visibility = ''; isle.roomy = 0;
+      }
+      // Centred on what hangs there, its top kept as high as that goes.
+      isle.x = clamp(Math.round((x0 + x1 - isle.w) / 2), 0, W - isle.w); isle.y = clamp(y0, 0, H - isle.h);
+      isle.canvas.style.transform = `translate(${isle.x}px,${isle.y}px)`;
+      return true;
+    };
     const resize = () => {
       W = innerWidth; H = innerHeight; dpr = Math.min(2, devicePixelRatio || 1);
-      cw = ch = 0;
+      cw = ch = 0; isle.w = isle.h = 0;
       for (const o of list) { o.env.w = W; o.env.h = H; o.env.dpr = dpr; o.c.resize?.(o.env); }
       R.wake?.(); // Local-only build: the frame loop may be stopped (a ladoa at rest at home, below)
     };
@@ -280,6 +315,7 @@
     // for a point without moving the pointer, and the patch of screen the canvas covers now (null: nothing drawn).
     R.hitTest = (x, y) => list.some((o) => o.c.hit?.(x, y)) || !!hitAt(x, y) || !!R.panelHit?.(x, y) || !!R.sendCardHit?.(x, y) || !!R.askBarHit?.(x, y) || !!R.inkHit?.(x, y);
     R.hitBox = () => (cw && ch ? [vx, vy, cw, ch] : null);
+    R.isleBox = () => (isle.w && isle.h ? [isle.x, isle.y, isle.w, isle.h] : null); // the island's own patch
     // On the window, not the canvas: the canvas is only as big as what's drawn, and hit areas can reach past it.
     // Clicks on other page elements (the research card) are theirs.
     const ours = (e) => e.target === canvas || e.target === document.body || e.target === document.documentElement;
@@ -357,7 +393,7 @@
       last = now;
       replay(now, dt);
       const idle = (now - pointer.last) / 1000;
-      if (gone && !blank) place(null, dt);
+      if (gone && !blank) { place(null, dt); placeIsle(null, dt); }
       blank = gone;
       for (const o of list) {
         const { env, c } = o, m = c.mover;
@@ -398,6 +434,19 @@
           ctx.save();
           o.c.draw(ctx, o.env);
           ctx.restore();
+        }
+      }
+      // The island's patch: what hangs at the top, drawn again each frame while something does.
+      let I = null;
+      for (const o of order) { const e = o.c.isle?.(); if (e) I = I ? [Math.min(I[0], e[0]), Math.min(I[1], e[1]), Math.max(I[2], e[2]), Math.max(I[3], e[3])] : e; }
+      if (placeIsle(I, dt)) {
+        isle.ctx.setTransform(1, 0, 0, 1, 0, 0);
+        isle.ctx.clearRect(0, 0, isle.canvas.width, isle.canvas.height);
+        for (const o of order) {
+          isle.ctx.setTransform(dpr, 0, 0, dpr, -isle.x * dpr, -isle.y * dpr);
+          isle.ctx.save();
+          o.c.drawIsle?.(isle.ctx, o.env);
+          isle.ctx.restore();
         }
       }
       // Local-only build (feature 24, fix 6): what this frame showed of the character (where it is drawn, whether the

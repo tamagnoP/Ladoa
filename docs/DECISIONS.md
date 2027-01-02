@@ -11,6 +11,7 @@ decision was reached is in [archive/](archive/) and [reports/](reports/). A deci
 | The licence is AGPL-3.0. The credit is "Based on Roamies by Ken Kai, AGPL-3.0", word for word. Nothing is pushed to the original | 2026-12-20 |
 | macOS is built and tested. Linux's code is kept, not supported yet. Windows is not built | 2026-12-20 |
 | It never updates itself. The owner installs each build | 2026-12-20 |
+| Its messages show beside the orb (`overlay.place` is `"corner"`, the default) or as an island under the notch (`"notch"`). The default changes only on his word | 2027-01-02 |
 | Everything of its own is in one folder, `~/Ladoa`. It never writes a settings file | 2026-12-07 |
 | Who may answer: Anthropic, Venice.ai (private models) while it is switched on, and the local model | 2026-12-06 |
 | `~/.gg` is never read, copied or removed; the sign-in is Ladoa's own | 2026-12-20 |

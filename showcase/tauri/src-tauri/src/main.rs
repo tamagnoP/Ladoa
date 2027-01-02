@@ -7,6 +7,7 @@ mod linux;
 mod pipe;
 mod memory;
 mod mission;
+mod notch;
 mod presence;
 mod sidecar;
 #[cfg(target_os = "macos")]
@@ -1166,7 +1167,15 @@ fn safe_js(mon: &tauri::Monitor) -> String {
     // origin: this screen's top-left in global points, so the page can place things given in screen
     // coordinates (like the window being captured).
     let (ox, oy) = (p.x as f64 / s, p.y as f64 / s);
-    format!("window.__ladoaSafe&&__ladoaSafe({{top:{top:.0},left:{left:.0},bottom:{bottom:.0},right:{right:.0},ox:{ox:.0},oy:{oy:.0}}})")
+    // The island (the owner, 2027-01-02): this screen's notch, when it has one (notch.rs).
+    safe_call([top, left, bottom, right, ox, oy], notch::of(ox, oy, z.width as f64 / s, z.height as f64 / s))
+}
+
+/// The page's call with a screen's edges and origin (top, left, bottom, right, ox, oy) and its notch as
+/// [from the left edge, width, height], or null: numbers only.
+fn safe_call(e: [f64; 6], notch: Option<[f64; 3]>) -> String {
+    let notch = notch.map_or_else(|| "null".to_string(), |[x, w, h]| format!("[{x:.1},{w:.1},{h:.1}]"));
+    format!("window.__ladoaSafe&&__ladoaSafe({{top:{:.0},left:{:.0},bottom:{:.0},right:{:.0},ox:{:.0},oy:{:.0},notch:{notch}}})", e[0], e[1], e[2], e[3], e[4], e[5])
 }
 
 // ~120 Hz (so a fresh position is ready for every frame, even on 120 Hz screens): hand each overlay the
@@ -1233,6 +1242,9 @@ fn pump_cursor(app: AppHandle) {
         // Each monitor query is a round trip to the main thread, so the main screen's scale is looked up rarely.
         if n % 240 == 1 {
             primary_scale = app.primary_monitor().ok().flatten().map_or(1.0, |m| m.scale_factor());
+            // The island: the screens' notches are read again with it (a screen plugged in, the lid closed).
+            #[cfg(target_os = "macos")]
+            let _ = app.run_on_main_thread(notch::refresh);
         }
         let Ok(raw) = app.cursor_position() else { continue };
         // Cursor still: nothing new to send, so skip the per-window lookups (each is a main-thread round trip).
@@ -1607,6 +1619,7 @@ fn main() {
             if let Err(e) = set_hotkey(1, "Control+Alt+KeyA") {
                 eprintln!("could not register the area shortcut: {e}");
             }
+            notch::refresh(); // the island: known before the first page asks
             build_overlays(app.handle())?;
             pump_cursor(app.handle().clone());
             presence::start(app.handle().clone()); // Local-only build (feature 31): idle seconds and the microphone, for the sidecar
@@ -1664,6 +1677,14 @@ mod tests {
     }
 
     // Local-only build (feature 24, fix 6): measuring: an overlay's window events as rows, in screen points.
+    #[test]
+    fn the_page_gets_a_screens_edges_and_its_notch_as_numbers() {
+        assert_eq!(safe_call([36.0, 0.0, 70.0, 0.0, 0.0, 0.0], Some([650.0, 200.0, 36.0])), "window.__ladoaSafe&&__ladoaSafe({top:36,left:0,bottom:70,right:0,ox:0,oy:0,notch:[650.0,200.0,36.0]})");
+        // a screen without one, beside the first: as before, with no notch
+        assert_eq!(safe_call([25.0, 0.0, 0.0, 90.0, 1500.0, -100.0], None), "window.__ladoaSafe&&__ladoaSafe({top:25,left:0,bottom:0,right:90,ox:1500,oy:-100,notch:null})");
+        assert_eq!(safe_call([37.6, 0.0, 0.0, 0.0, 0.0, 0.0], Some([654.5, 203.0, 37.6])), "window.__ladoaSafe&&__ladoaSafe({top:38,left:0,bottom:0,right:0,ox:0,oy:0,notch:[654.5,203.0,37.6]})");
+    }
+
     #[test]
     fn window_events_are_measured_in_points() {
         use tauri::WindowEvent as E;

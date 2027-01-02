@@ -470,6 +470,15 @@ export const ORB_DESIGN = { disc: 100, line: 1, ticks: 36, hue: 194, count: 700,
 export const ORB = {
   size: { default: 100, min: 80, max: 140, ok: (v) => Number.isInteger(v) && v >= 80 && v <= 140 },
 };
+/** The island (the owner, 2027-01-02): "overlay", where the overlay's messages show. place: "corner", beside the orb as
+ *  before (the default, until the owner says otherwise), or "notch", hung under the screen's notch, or at the top
+ *  centre of a screen without one. Only where they are drawn changes (showcase/ladoa/home.js, which island.test.mjs
+ *  checks against this). A wrong value means "corner", with a notice. */
+const OVERLAY_PLACES = ['corner', 'notch']; // the first is the default
+const ISLAND = { gap: 8, radius: 14 };
+export const OVERLAY = {
+  place: { default: OVERLAY_PLACES[0], ok: (v) => OVERLAY_PLACES.includes(v) },
+};
 /** Feature 21, part b (the owner, 2026-11-28 17:53): Mission Control's window. hideFromSharing: macOS is asked to
  *  leave the window out of other apps' screen sharing and screenshots (content protection). Not claimed anywhere
  *  until the owner has checked it in a real call. */
@@ -625,7 +634,7 @@ const limitDefaults = () => Object.fromEntries(Object.entries(LIMITS).map(([k, v
 const limitOk = (name, v) => typeof v === 'number' && Number.isFinite(v) && ((v === 0 && LIMITS[name].off === true) || (v >= LIMITS[name].min && v <= LIMITS[name].max)) && (!LIMITS[name].whole || Number.isInteger(v)); // off: 0 is allowed too (watchdogSeconds)
 // pi's own folder is a subfolder, so the settings file isn't in the folder pi is started in. "projects" is empty
 // because the current project is always on the list, whatever it holds.
-const DEFAULTS = (dir) => ({ project: `${dir}/pi/${PATHS.workspace}`, projects: [], pi: 'pi', private: { address: '', name: '' }, maxMinutes: 60, keepLogsDays: 30, autoSendReadOnly: 5, editYesByVoice: false, progressSeconds: 90, piUpdates: UPDATE_MODES[0], briefingWords: BRIEFING_WORDS[0], piUpdatesOwnWork: true, piWatch: { installs: [], network: [], pushes: [] }, routines: {}, briefings: {}, voice: 'Daniel', vault: `${dir}/vault`, dailyFolder: 'Daily', neverLook: [...NEVER_LOOK], sandbox: true, readOnly: [], calendar: calendarDefaults(), toolFolders: [], toolFoldersOff: [], docker: [], home: HOME_CORNERS[0], autoListenQuestions: false, allowActions: false, muteWhileTalking: true, talkKeys: true, shortcuts: partDefaults(SHORTCUTS), closingReply: 'Any time.', ownerName: '', speakNotices: true, files: true, fileContents: FILE_CONTENTS[0], findAnywhere: true, findDrives: true, findLeaveOut: [], masking: true, mask: Object.fromEntries(MASK_GROUPS.map((g) => [g, []])), measurePageRebuild: false, measureRequests: false, openApps: ['Super Productivity'], voiceEngine: VOICE_ENGINES[0], kokoro: partDefaults(KOKORO), orb: partDefaults(ORB), missionControl: partDefaults(MISSION_CONTROL), company: partDefaults(COMPANY), claude: partDefaults(CLAUDE), models: partDefaults(MODELS), venice: partDefaults(VENICE), selfCheck: partDefaults(SELF_CHECK), layingOut: partDefaults(LAYING_OUT), welcomeBack: partDefaults(WELCOME_BACK), understanding: partDefaults(UNDERSTANDING), tools: partDefaults(TOOLS), persona: partDefaults(PERSONA), standDown: partDefaults(STAND_DOWN), speaking: partDefaults(SPEAKING), local: partDefaults(LOCAL), limits: limitDefaults() });
+const DEFAULTS = (dir) => ({ project: `${dir}/pi/${PATHS.workspace}`, projects: [], pi: 'pi', private: { address: '', name: '' }, maxMinutes: 60, keepLogsDays: 30, autoSendReadOnly: 5, editYesByVoice: false, progressSeconds: 90, piUpdates: UPDATE_MODES[0], briefingWords: BRIEFING_WORDS[0], piUpdatesOwnWork: true, piWatch: { installs: [], network: [], pushes: [] }, routines: {}, briefings: {}, voice: 'Daniel', vault: `${dir}/vault`, dailyFolder: 'Daily', neverLook: [...NEVER_LOOK], sandbox: true, readOnly: [], calendar: calendarDefaults(), toolFolders: [], toolFoldersOff: [], docker: [], home: HOME_CORNERS[0], autoListenQuestions: false, allowActions: false, muteWhileTalking: true, talkKeys: true, shortcuts: partDefaults(SHORTCUTS), closingReply: 'Any time.', ownerName: '', speakNotices: true, files: true, fileContents: FILE_CONTENTS[0], findAnywhere: true, findDrives: true, findLeaveOut: [], masking: true, mask: Object.fromEntries(MASK_GROUPS.map((g) => [g, []])), measurePageRebuild: false, measureRequests: false, openApps: ['Super Productivity'], voiceEngine: VOICE_ENGINES[0], kokoro: partDefaults(KOKORO), orb: partDefaults(ORB), overlay: partDefaults(OVERLAY), missionControl: partDefaults(MISSION_CONTROL), company: partDefaults(COMPANY), claude: partDefaults(CLAUDE), models: partDefaults(MODELS), venice: partDefaults(VENICE), selfCheck: partDefaults(SELF_CHECK), layingOut: partDefaults(LAYING_OUT), welcomeBack: partDefaults(WELCOME_BACK), understanding: partDefaults(UNDERSTANDING), tools: partDefaults(TOOLS), persona: partDefaults(PERSONA), standDown: partDefaults(STAND_DOWN), speaking: partDefaults(SPEAKING), local: partDefaults(LOCAL), limits: limitDefaults() });
 /** The owner, 2026-11-28: the settings that protect something. A wrong value in one of these (or in a part of one) is
  *  treated like a file that can't be read: requests are refused until it is fixed (SettingsProblem). A wrong value in
  *  any other setting gets a notice and that setting's default, as before. "limits" itself, when it isn't an object,
@@ -742,6 +751,7 @@ const CLEAN = {
   voiceEngine: when((v) => VOICE_ENGINES.includes(v)),
   kokoro: when(isObj),
   orb: when(isObj),
+  overlay: when(isObj),
   missionControl: when(isObj),
   company: when(isObj),
   claude: when(isObj), // round 2, item 7
@@ -898,7 +908,7 @@ export function loadSettings(home) {
   }
   // kokoro, persona, standDown (feature 33) and speaking (features 25 and 31): part by part, the same way.
   const parts = {};
-  for (const [group, given, table] of [['kokoro', set.kokoro, KOKORO], ['orb', set.orb, ORB], ['missionControl', set.missionControl, MISSION_CONTROL], ['company', set.company, COMPANY], ['claude', set.claude, CLAUDE], ['models', set.models, MODELS], ['venice', set.venice, VENICE], ['selfCheck', set.selfCheck, SELF_CHECK], ['layingOut', set.layingOut, LAYING_OUT], ['welcomeBack', set.welcomeBack, WELCOME_BACK], ['understanding', set.understanding, UNDERSTANDING], ['tools', set.tools, TOOLS], ['persona', set.persona, PERSONA], ['standDown', set.standDown, STAND_DOWN], ['speaking', set.speaking, SPEAKING], ['local', set.local, LOCAL], ['shortcuts', set.shortcuts, SHORTCUTS]]) {
+  for (const [group, given, table] of [['kokoro', set.kokoro, KOKORO], ['orb', set.orb, ORB], ['overlay', set.overlay, OVERLAY], ['missionControl', set.missionControl, MISSION_CONTROL], ['company', set.company, COMPANY], ['claude', set.claude, CLAUDE], ['models', set.models, MODELS], ['venice', set.venice, VENICE], ['selfCheck', set.selfCheck, SELF_CHECK], ['layingOut', set.layingOut, LAYING_OUT], ['welcomeBack', set.welcomeBack, WELCOME_BACK], ['understanding', set.understanding, UNDERSTANDING], ['tools', set.tools, TOOLS], ['persona', set.persona, PERSONA], ['standDown', set.standDown, STAND_DOWN], ['speaking', set.speaking, SPEAKING], ['local', set.local, LOCAL], ['shortcuts', set.shortcuts, SHORTCUTS]]) {
     parts[group] = partDefaults(table);
     if (given === defaults[group]) continue;
     for (const name of Object.keys(table)) {
@@ -979,7 +989,7 @@ export function loadSettings(home) {
   // each settings file's state; fileOf(name) the file a setting is in, as a full path.
   const fileOf = (name) => path.join(P.settings, `${fileKeyOf(name) ?? 'voice-and-persona'}.json`);
   const old = oldThere(home);
-  return { dir, root: P.root, piDir: P.pi, workspace: P.workspace, settingsDir: P.settings, file: P.settings, fileOf, fileStates: files, absent, lacking: [...missing, ...absent.flatMap((k) => SETTINGS_FILES[k])], fileNotices, misplaced, oldNotice: old.length ? bothLine(home) : '', raw, missing, invalid, limits, calendar, home: homeSpot, project, fileProject, projects, sandbox: set.sandbox, readOnly: folders(set.readOnly), toolFolders, docker: folders(set.docker), vault, dailyFolder: set.dailyFolder, neverLook, routines, briefings, autoSendReadOnly: Number(set.autoSendReadOnly), editYesByVoice: set.editYesByVoice, progressSeconds: Number(set.progressSeconds), piUpdates: set.piUpdates, briefingWords: set.briefingWords, piUpdatesOwnWork: set.piUpdatesOwnWork, piWatch: set.piWatch, keepLogsDays: Number(set.keepLogsDays), voice: set.voice.trim(), pi: set.pi.trim(), private: { address: String(set.private?.address ?? '').trim(), name: String(set.private?.name ?? '').trim() }, maxMinutes: Number(set.maxMinutes), autoListenQuestions: set.autoListenQuestions, closingReply: set.closingReply.trim(), ownerName: set.ownerName, speakNotices: set.speakNotices, files: set.files, fileContents: set.fileContents, findAnywhere: set.findAnywhere, findDrives: set.findDrives, findLeaveOut: folders(set.findLeaveOut), masking: set.masking, mask: set.mask, measurePageRebuild: set.measurePageRebuild, measureRequests: set.measureRequests, openApps: (Array.isArray(set.openApps) ? set.openApps : []).map((x) => String(x ?? '').trim()).filter(Boolean), voiceEngine: set.voiceEngine, kokoro: parts.kokoro, orb: parts.orb, missionControl: parts.missionControl, company: parts.company, claude: parts.claude, models: parts.models, venice: parts.venice, selfCheck: parts.selfCheck, layingOut: parts.layingOut, welcomeBack: parts.welcomeBack, understanding: parts.understanding, tools: parts.tools, persona: parts.persona, standDown: parts.standDown, speaking: parts.speaking, local: parts.local, allowActions: set.allowActions, muteWhileTalking: set.muteWhileTalking, talkKeys: set.talkKeys, shortcuts: parts.shortcuts };
+  return { dir, root: P.root, piDir: P.pi, workspace: P.workspace, settingsDir: P.settings, file: P.settings, fileOf, fileStates: files, absent, lacking: [...missing, ...absent.flatMap((k) => SETTINGS_FILES[k])], fileNotices, misplaced, oldNotice: old.length ? bothLine(home) : '', raw, missing, invalid, limits, calendar, home: homeSpot, project, fileProject, projects, sandbox: set.sandbox, readOnly: folders(set.readOnly), toolFolders, docker: folders(set.docker), vault, dailyFolder: set.dailyFolder, neverLook, routines, briefings, autoSendReadOnly: Number(set.autoSendReadOnly), editYesByVoice: set.editYesByVoice, progressSeconds: Number(set.progressSeconds), piUpdates: set.piUpdates, briefingWords: set.briefingWords, piUpdatesOwnWork: set.piUpdatesOwnWork, piWatch: set.piWatch, keepLogsDays: Number(set.keepLogsDays), voice: set.voice.trim(), pi: set.pi.trim(), private: { address: String(set.private?.address ?? '').trim(), name: String(set.private?.name ?? '').trim() }, maxMinutes: Number(set.maxMinutes), autoListenQuestions: set.autoListenQuestions, closingReply: set.closingReply.trim(), ownerName: set.ownerName, speakNotices: set.speakNotices, files: set.files, fileContents: set.fileContents, findAnywhere: set.findAnywhere, findDrives: set.findDrives, findLeaveOut: folders(set.findLeaveOut), masking: set.masking, mask: set.mask, measurePageRebuild: set.measurePageRebuild, measureRequests: set.measureRequests, openApps: (Array.isArray(set.openApps) ? set.openApps : []).map((x) => String(x ?? '').trim()).filter(Boolean), voiceEngine: set.voiceEngine, kokoro: parts.kokoro, orb: parts.orb, overlay: parts.overlay, missionControl: parts.missionControl, company: parts.company, claude: parts.claude, models: parts.models, venice: parts.venice, selfCheck: parts.selfCheck, layingOut: parts.layingOut, welcomeBack: parts.welcomeBack, understanding: parts.understanding, tools: parts.tools, persona: parts.persona, standDown: parts.standDown, speaking: parts.speaking, local: parts.local, allowActions: set.allowActions, muteWhileTalking: set.muteWhileTalking, talkKeys: set.talkKeys, shortcuts: parts.shortcuts };
 }
 
 /** The owner, 2026-11-28: why the settings can't be used now (a SettingsProblem: its message is the line shown, its
@@ -990,6 +1000,10 @@ export function settingsProblem(home = os.homedir()) {
 /** The folder state.json is in (~/Ladoa/state), known without reading the settings. */
 export const stateFolder = (home = os.homedir()) => placesOf(home).state;
 
+/** Where the overlay's messages show (the "overlay.place" setting): "corner" or "notch". Never throws. */
+export function placeFor(home = os.homedir()) {
+  try { return loadSettings(home).overlay.place; } catch { return OVERLAY.place.default; }
+}
 /** Where the character rests on the desktop (the "home" setting): a corner, or { x, y }. Never throws. */
 export function homeFor(home = os.homedir()) {
   try { return loadSettings(home).home; } catch { return HOME_CORNERS[0]; }
@@ -1944,6 +1958,23 @@ export function codeReference() {
       judgedBy: 'the app, never the model', sentToTheModel: 'nothing',
     },
     home: { corners: [...HOME_CORNERS], cornerMargins: { ...HOME_MARGINS.corner }, pointMargins: { ...HOME_MARGINS.edge }, marginsUnit: 'body radii' },
+    // The island (the owner, 2027-01-02): overlay.place, and what is fixed about each place (home.js, agent.js, notch.rs).
+    overlay: {
+      places: [...OVERLAY_PLACES], island: { ...ISLAND }, islandUnit: 'points',
+      ownCanvas: 'what hangs there is drawn on a second canvas of its own size, made when first needed, so the orb\'s stays small; it takes no pointer events itself',
+      corner: 'the bubbles and the task tag show beside the orb, and pi\'s Send card above it, as before',
+      notch: 'they hang under the notch of the screen the overlay is on, centred under the camera, square above and rounded below, and grow downward; nothing is drawn in the menu bar\'s band, and nothing is shown there at rest',
+      withoutANotch: 'on a screen without a notch they hang at the top centre with rounded corners, a little under the menu bar',
+      moved: 'the reply, the thinking tag, the listening bubble, a question with its buttons or its typing hint, the task tag, and pi\'s Send card',
+      stays: 'the orb at its home with its marks (private, company, the queue\'s count, the dial), the step list beside it, the research card, the drawings and their cards, the field beside the pointer, the listening bars beside the pointer, the first-run hello; what is shown, and when, is the same in both places',
+      keyboard: 'as in the corner: only a question or the field takes the keyboard, and gives it back when it closes; the half second before a press can answer a question holds',
+      clicks: 'only a press on the bubble, a button or the card is taken; everywhere else the click reaches the app underneath',
+      severalScreens: 'the overlay moves to the screen the pointer is on when something new starts, as before; the island uses that screen\'s notch, or its top centre',
+      fullScreenApp: 'over a full-screen app it shows whenever the overlay does in the corner: the window and its level are the same',
+      menuBarHidden: 'with a notch, nothing moves: its place comes from the screen; without one, the island moves up to the screen\'s top edge, and the menu bar covers it while the pointer brings the bar down',
+      notchReadFrom: 'the screen\'s own measures as macOS reports them (its frame, its safe area and the two strips beside the camera), every two seconds; numbers only, nothing that is on the screen, and no permission',
+      applies: 'from the next request after the file is saved, and at the start',
+    },
     paths: Object.fromEntries(Object.entries(placesOf('/HOME')).map(([k, p]) => [k, show(p)])), // round 3, item 4: the one root
   };
 }

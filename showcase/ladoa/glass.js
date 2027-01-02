@@ -12,7 +12,8 @@
   const rgba = (h, a) => `rgba(${hex(h).join(',')},${a})`;
 
   // A panel: near-black, a thin line, square corners, short marks at each corner in the accent (o.edge: another
-  // colour, a task that failed). o.tail is not drawn: the instrument's bubbles sit beside the orb.
+  // colour, a task that failed). o.tail is not drawn: the instrument's bubbles sit beside the orb. o.path: another
+  // outline, without the marks (the island, agent.js); o.line: the part of it the thin line follows, when not all.
   function chrome(c, x, y, w, h, o = {}) {
     const edge = o.edge || ACC, k = Math.min(14, w / 3, h / 3);
     c.save();
@@ -20,7 +21,7 @@
     if (o.path) c.fill(o.path); else c.fillRect(x, y, w, h);
     c.shadowColor = 'transparent'; c.shadowBlur = 0; c.shadowOffsetY = 0;
     c.strokeStyle = LINE; c.lineWidth = 1;
-    if (o.path) c.stroke(o.path); else c.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w) - 1, Math.round(h) - 1);
+    if (o.path) c.stroke(o.line ?? o.path); else c.strokeRect(Math.round(x) + 0.5, Math.round(y) + 0.5, Math.round(w) - 1, Math.round(h) - 1);
     if (!o.path && w > 20 && h > 16) {
       c.strokeStyle = edge; c.lineWidth = 2; c.lineCap = 'butt';
       const X = Math.round(x), Y = Math.round(y), R2 = Math.round(x + w), B = Math.round(y + h);

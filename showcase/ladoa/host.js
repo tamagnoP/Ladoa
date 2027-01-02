@@ -58,8 +58,8 @@
       const bar = Ladoa.askBarRect?.();
       if (bar) grown(bar);
       // Sampled a little past the canvas: hit areas can reach beyond what's drawn.
-      const box = Ladoa.hitBox();
-      if (box) rects.push(...Ladoa.hitRects(Ladoa.hitTest, [box[0] - 48, box[1] - 48, box[2] + 96, box[3] + 96]));
+      // The island's patch too (core.js): what hangs at the top of the screen is not inside the canvas's.
+      for (const box of [Ladoa.hitBox(), Ladoa.isleBox?.()]) if (box) rects.push(...Ladoa.hitRects(Ladoa.hitTest, [box[0] - 48, box[1] - 48, box[2] + 96, box[3] + 96]));
       const key = rects.join(','), now = performance.now();
       // Sent when it changes, and again every couple of seconds in case the window's shape was reset under it.
       if (key === sent && now - sentAt < 2000) return;
@@ -495,7 +495,8 @@
     if (m.kind === 'keep') { getAgent()?.keepAsked?.(!!m.on); Ladoa.ink?.keepAsked?.(!!m.on); return; } // the owner, 2026-11-28 20:17: a card he was asked about stays
     if (m.kind === 'answer_window') { answerWin = { id: m.id, end: performance.now() + Math.max(0, Number(m.seconds) || 0) * 1000, total: Math.max(0, Number(m.total) || 0) * 1000 }; return; }
     // Local-only build: where it rests in its default and small sizes (the "home" setting; home.js, agent.js).
-    if (m.kind === 'home') { getAgent()?.setHome?.(m.home); return; }
+    // The island (the owner, 2027-01-02): with it, where the messages show (the "overlay.place" setting; home.js).
+    if (m.kind === 'home') { Ladoa.setPlace?.(m.place); getAgent()?.setHome?.(m.home); return; }
     if (!getAgent()) return;
     if (m.kind === 'hands') {
       // on/off: it is acting in another app. In between: where each step lands (global screen points) and when a

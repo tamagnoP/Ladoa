@@ -47,7 +47,7 @@ import { createActivity } from './activity.mjs';
 import { coming as trackComing, createTrack, doneWords, trackLine } from './track.mjs'; // Mission Control's new look: Jarvis's track
 import { canCircle, canSnap, hasHands, hasHotkeys, hasVoice, linuxSession, micTrouble, needsVoiceModel, platformLine, samePair, seesPointer, writeChord, writeChords } from './platform.mjs';
 import { LABEL, PROVIDER, REFUSED, addressAllowed, gate, isModel, keyCards, pickModel, signInCards } from './providers.mjs'; // the owner, 2026-11-28 15:33 and 16:15: the providers on ALLOWED and the local model only
-import { SHORTCUTS, createPi, tellResult, forVoice, gateTools, homeFor, holdWrites, limitsFor, loadSettings, settingsDefaults, stateFolder, settingsProblem, referenceFile, macVoice } from './pi.mjs';
+import { SHORTCUTS, createPi, tellResult, forVoice, gateTools, homeFor, placeFor, holdWrites, limitsFor, loadSettings, settingsDefaults, stateFolder, settingsProblem, referenceFile, macVoice } from './pi.mjs';
 import { FILE_ABOUT, OUTSIDE, ROOT_PLACES, SETTINGS_FILES, moveCommandOf, placesOf, settingFile, settingsFileOf, spokenFiles, unmoved } from './paths.mjs'; // round 3, item 4: one root
 import { READABLE_AGAIN, isSettingsProblem } from './settingsproblem.mjs'; // the owner, 2026-11-28: the settings files that can't be used
 import { OUT_TOKENS, codeLines, compose, digestText, updatePrompt } from './piwatch.mjs'; // Local-only build (feature 41)
@@ -3904,7 +3904,7 @@ async function promptRun(text, image, note, byVoice, briefing, kind) {
   menu();
   controller = new AbortController();
   agent.setSignal(controller.signal);
-  ui({ kind: 'home', home: homeFor(HOME) }); // Local-only build: an edit of "home" in settings/voice-and-persona.json shows from the next request
+  ui({ kind: 'home', home: homeFor(HOME), place: placeFor(HOME) }); // Local-only build: an edit of "home" in settings/voice-and-persona.json shows from the next request
   ui({ kind: 'agent', e: { type: 'start' } });
   if (TEST_STUCK && testLose) { testLose = false; throw new Error('test: a request lost after its start'); } // test-only (watchdog-run)
   // Voice: the socket opens now, while the model thinks; sentences are spoken as soon as each is ready.
@@ -5053,7 +5053,7 @@ function shellMessage(m) {
       if (lines.length) say(lines.join(' '), 'concerned');
     });
     ui({ kind: 'orb', size: orbSize() }); // feature 21: the orb's size on screen (orb.size in settings/voice-and-persona.json)
-    ui({ kind: 'home', home: homeFor(HOME) }); // Local-only build: where it rests on the desktop ("home" in settings/voice-and-persona.json)
+    ui({ kind: 'home', home: homeFor(HOME), place: placeFor(HOME) }); // Local-only build: where it rests on the desktop ("home" in settings/voice-and-persona.json)
     whenReadable('dial', () => pageDial(true)); piShown = pi.busy(); ui({ kind: 'pi', on: piShown }); // feature 21: the working day and today's blocks, and pi working
     if (stood?.on()) ui({ kind: 'stand', on: true }); // Local-only build (feature 33): a new page (a rebuild, a restart) keeps the stood-down look
     if (privateMode()) ui({ kind: 'private', on: true }); // feature 23: and private mode's mark (it never ends by itself)

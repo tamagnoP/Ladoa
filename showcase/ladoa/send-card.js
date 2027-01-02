@@ -55,9 +55,17 @@
   let card = null, timerId = 0;
 
   const bounds = () => { const S = R.safe ?? { top: 0, right: 0, bottom: 0, left: 0 }; return { l: S.left + 12, t: S.top + 12, r: innerWidth - S.right - 12, b: innerHeight - S.bottom - 12 }; };
-  /** Above the orb when there is room (as on the artboard), else beside it; always fully on screen. */
+  /** Above the orb when there is room (as on the artboard), else beside it; always fully on screen. The island
+   *  (the "overlay.place" setting at "notch"; home.js): centred where the island hangs, a little below it. */
   function place(node, near) {
     const B = bounds(), w = node.offsetWidth, h = node.offsetHeight;
+    if (R.place === 'notch' && R.islandSpot) {
+      const S = R.safe ?? { top: 0, right: 0, bottom: 0, left: 0 }, V = { l: S.left, t: S.top, r: innerWidth - S.right, b: innerHeight - S.bottom };
+      const at = R.islandSpot(R.notch ?? null, V, innerWidth), top = at.y + (at.notch ? R.placeFacts.island.gap : 0);
+      node.style.left = `${Math.round(R.islandLeft(at.x, V, w))}px`;
+      node.style.top = `${Math.round(top)}px`;
+      return;
+    }
     const o = near?.buddy ?? (near?.cursor ? { x: near.cursor[0], y: near.cursor[1], r: 0 } : { x: B.l + w / 2, y: B.b, r: 0 });
     let x = o.x - (o.r || 0), y = o.y - (o.r || 0) - 14 - h;
     if (y < B.t) { x = o.x + (o.r || 0) + 14; y = o.y - h / 2; if (x + w > B.r) x = o.x - (o.r || 0) - 14 - w; }

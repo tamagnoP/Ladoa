@@ -51,7 +51,7 @@ requests until it is fixed, and the line names the file.
 
 | File | What is in it |
 |---|---|
-| `voice-and-persona.json` | The persona, your name, the voice, the orb |
+| `voice-and-persona.json` | The persona, your name, the voice, the orb, where its messages show (beside the orb, or under the notch) |
 | `listening.json` | Talk keys, shortcuts, listening for answers, standing down, company |
 | `day.json` | The working day, routines, briefings, the vault, the self-check |
 | `privacy.json` | Masking, the never-look list, file reading, finding files, clicking and typing, learned wordings |
