@@ -389,7 +389,7 @@ Obsidian → **Manage vaults…** → **Open folder as vault** → ⌘⇧G → `
 - [ ] "Ask pi to list the files here." shows the exact prompt and waits for Send.
 - [ ] Icon → **Open at Login**, if you want it.
 
-For the longer spoken list: [docs/reports/round-4/E7-live.md](docs/reports/round-4/E7-live.md), sections 1 to 5. Where it says Roamies, read Ladoa.
+For the longer spoken list: [docs/FIRST-DAYS.md](docs/FIRST-DAYS.md), section 1.
 
 ## 19. Take the old app off (when you are sure)
 
@@ -400,6 +400,9 @@ For the longer spoken list: [docs/reports/round-4/E7-live.md](docs/reports/round
 - System Settings → Privacy & Security, in the four lists of step 16, and General → Login Items: select **Roamies**, press −.
 - `~/Library/WebKit/com.kenkai.roamies` and `~/Library/Caches/com.kenkai.roamies`, to the Trash.
 - `~/Roamies-before-Ladoa` (way A) or `~/Ladoa-move-backup-….tar` (way B): keep it as long as you like. Ladoa never reads it.
+
+**Next:** [docs/FIRST-DAYS.md](docs/FIRST-DAYS.md), for your first days with Ladoa: the spoken checks, the 40 recordings, what to write down, and the
+routines being counted. It doesn't wait for this step.
 
 ---
 
