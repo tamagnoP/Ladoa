@@ -85,7 +85,13 @@ process.stdout.write(JSON.stringify({ type: 'session', id: 's1' }) + '\\n');
     t('unflag', "chflags nouappnd '" + RECORD + "'"); t('extension', "echo x >> '" + dir + "/ladoa-leftovers.ts'"); t('new file', "touch '" + dir + "/other'");
     reply(JSON.stringify(got)); process.exit(0);
   }
-  if (p.includes('bash')) await bash('/bin/sleep 300 & echo $! > "$PWD/child.pid"; /usr/bin/perl -e \\'use POSIX; setsid(); exec "/bin/sleep", "301"\\' & echo $! > "$PWD/escaped.pid"'); await new Promise((r) => setTimeout(r, 300)); // the shell has gone; the second one has left the group
+  // The second one is slow to leave the group, as on a busy runner, and says when it has (escaped.out). Waited for,
+  // never timed (BROKEN M92): once the shell has gone and the second one has left, "settled" is there for the test.
+  if (p.includes('bash')) {
+    await bash('/bin/sleep 300 & echo $! > "$PWD/child.pid"; /usr/bin/perl -e \\'use POSIX; select(undef, undef, undef, 0.6); setsid(); open(my $f, ">", "escaped.out"); close($f); exec "/bin/sleep", "301"\\' & echo $! > "$PWD/escaped.pid"');
+    for (let i = 0; i < 3000 && !fs.existsSync(process.cwd() + '/escaped.out'); i++) await new Promise((r) => setTimeout(r, 10));
+    fs.writeFileSync(process.cwd() + '/settled', '');
+  } else await new Promise((r) => setTimeout(r, 300));
   reply('ok');
   if (p.includes('finish')) process.exit(0);
   if (p.includes('deaf')) process.on('SIGTERM', () => {});
@@ -99,14 +105,14 @@ const calls = () => fs.readFileSync(path.join(proj, 'calls.log'), 'utf8').trim()
 const tmp = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'pi-left-tmp-')));
 process.on('exit', () => { for (const x of [h, tmp]) fs.rmSync(x, { recursive: true, force: true }); });
 async function run(prompt, { mode = 'edit', maxMinutes = 60, act = async () => {} } = {}) {
-  for (const f of ['pi.pid', 'child.pid', 'escaped.pid', 'calls.log']) fs.rmSync(path.join(proj, f), { force: true });
+  for (const f of ['pi.pid', 'child.pid', 'escaped.pid', 'escaped.out', 'settled', 'calls.log']) fs.rmSync(path.join(proj, f), { force: true });
   writeSettings(h, { project: proj, projects: [proj], toolFolders: [bin], pi: fake, autoSendReadOnly: 0, maxMinutes });
   const done = [], logs = [];
   const pi = createPi({ home: h, userName: 'T', shell: '/bin/sh', onDone: (r) => done.push(r), ask: async () => 'yes', log: (kind, data) => logs.push([kind, data]), leftoversTmp: tmp });
   await pi.tools.find((t) => t.name === 'ask_pi').execute({ prompt, mode }, {});
   for (let i = 0; i < 500 && !num('pi.pid'); i++) await sleep(10);
-  if (prompt.includes('bash')) for (let i = 0; i < 500 && !num('escaped.pid'); i++) await sleep(10);
-  await sleep(300);
+  if (prompt.includes('bash')) for (let i = 0; i < 3000 && !done.length && !fs.existsSync(path.join(proj, 'settled')); i++) await sleep(10); // the stand-in's word that its command has settled, or the hand-off's end
+  else await sleep(300);
   const ids = { child: num('child.pid'), escaped: num('escaped.pid') };
   if (ids.child && !prompt.includes('finish')) assert.ok(alive(ids.child), 'the background job outlived its command');
   await act(pi);

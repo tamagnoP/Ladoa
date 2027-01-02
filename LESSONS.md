@@ -686,3 +686,10 @@ differently. Read this file at the start of each feature (CLAUDE.md, "How to wor
 - **What went wrong:** the move ended with "Start Ladoa." The setup was built a day later and put between the move and the first start, and the move's last
   line stayed. The trial of `INSTALL.md` found it.
 - **Do differently:** when a step is put between two others, read what the step before it says comes next, in the script's own output and in the page.
+
+## A stand-in that gave another process a fixed time (BROKEN M92, 2027-01-02)
+
+- **What went wrong:** `leftovers.test.mjs` failed once on CI's macOS runner: two processes counted where one was expected. It passed on the second try.
+- **Why:** the stand-in for pi waited 300 ms for its second process to leave the group, and the test 300 ms more. On a slow runner it hadn't left yet.
+- **Do differently:** a process that must have done something says when it has (a file it writes), and the test waits for that, never for a time. To see
+  such a fault, make that step slow in the test itself: it then fails every time, here and on CI alike.
