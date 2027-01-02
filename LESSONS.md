@@ -680,3 +680,9 @@ differently. Read this file at the start of each feature (CLAUDE.md, "How to wor
 - **What went wrong:** pull requests 12 and 13 were merged on GitHub, which put the profile's name on the two commits and GitHub's own address and signature
   beside it. The rewrite for the new repository needed an exception for them.
 - **Do differently:** `git merge --no-ff` on this Mac, then push; never the website's button or `gh pr merge`. Always so in the new repository.
+
+## A step put in between: reread the line before it (the install trial, 2027-01-01)
+
+- **What went wrong:** the move ended with "Start Ladoa." The setup was built a day later and put between the move and the first start, and the move's last
+  line stayed. The trial of `INSTALL.md` found it.
+- **Do differently:** when a step is put between two others, read what the step before it says comes next, in the script's own output and in the page.

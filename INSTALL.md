@@ -275,7 +275,7 @@ Then the move. Type `move` when it asks:
 **You should see** `Moved: ~/Roamies is ~/Ladoa now.`, with the backup's name, and a line about the Venice key. If a Keychain window asks about `roamies-hands` or
 `ladoa-hands`: your login password, **Allow**.
 
-Its last line says `Start Ladoa.` Not yet: step 12 comes first.
+Its last line says `Now run the setup.` That is step 12.
 
 If it lists settings to change, put each new value in place yourself, in a plain-text editor (`nano` and the file's path; Ctrl-O and Return save, Ctrl-X leaves).
 

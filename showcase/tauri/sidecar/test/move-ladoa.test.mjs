@@ -120,7 +120,8 @@ const nobody = () => [];
   assert.ok(![...tree(home).keys()].some((f) => !f.startsWith('apps/') && fs.readFileSync(path.join(home, f)).includes(KEY)), 'nor in any file but the stand-in entries');
   assert.match(s.text(), /Venice's key is copied to Ladoa's Keychain entry, and read back the same; it wasn't shown anywhere\./);
   assert.match(s.text(), /Settings that name ~\/Roamies, to change yourself \(Ladoa refuses them until then\):\n {2}settings\/day\.json: vault: ~\/Roamies\/vault {2}→ {2}~\/Ladoa\/vault/);
-  assert.match(s.text(), /Start Ladoa\. If the vault is open in Obsidian, open ~\/Ladoa\/vault there once\.$/);
+  assert.match(s.text(), /Now run the setup\. If the vault is open in Obsidian, open ~\/Ladoa\/vault there once\.$/);
+  assert.ok(!/Start Ladoa/.test(s.text()), 'the move never says to start Ladoa: the setup comes first (the install trial, 2027-01-01)');
   assert.equal(fs.readFileSync(path.join(home, 'Ladoa', 'settings', 'day.json'), 'utf8'), `${JSON.stringify({ vault: '~/Roamies/vault', dailyNote: true }, null, 2)}\n`, 'his settings\' values are not touched');
   // after it: the app reads ~/Ladoa; the value naming ~/Roamies is set aside for its default, with the line
   const set = loadSettings(home);
